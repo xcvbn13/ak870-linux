@@ -14,7 +14,8 @@ verified against the real keyboard.
 
 ### Arch / CachyOS package
 
-Once the package is published to the AUR:
+The package is published on the AUR as
+[`ak870-linux`](https://aur.archlinux.org/packages/ak870-linux):
 
 ```bash
 yay -S ak870-linux
