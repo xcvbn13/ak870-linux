@@ -165,9 +165,9 @@ Publish the AUR package (requires an AUR account with your SSH key added):
 
 ```bash
 git clone ssh://aur@aur.archlinux.org/ak870-linux.git aur-ak870-linux
-cp PKGBUILD .SRCINFO aur-ak870-linux/
+cp PKGBUILD .SRCINFO ak870-linux.install aur-ak870-linux/
 cd aur-ak870-linux
-git add PKGBUILD .SRCINFO
+git add PKGBUILD .SRCINFO ak870-linux.install
 git commit -m "Initial upload: X.Y.Z"
 git push
 ```
