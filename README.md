@@ -141,8 +141,8 @@ frames are 160x96 RGB565 little-endian, 30720 bytes each.
 
 ## Publishing to GitHub and AUR
 
-Source lives at <https://github.com/xcvbn13/ak870-linux>, tagged `v1.0.0`.
-`PKGBUILD` and `.SRCINFO` already point at that repository and checksum.
+Source lives at <https://github.com/xcvbn13/ak870-linux>. Release tags drive
+the AUR source tarball and checksum.
 
 For a new release:
 
