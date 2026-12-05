@@ -1,0 +1,15 @@
+# Build artifacts
+pkg/
+src/
+*.pkg.tar.zst
+*.tar.gz
+*.tar.xz
+*.tar.bz2
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor
+.vscode/
+.idea/

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AJAZZ AK870
+GenericName=Keyboard Control Panel
+Comment=Configure the AJAZZ AK870 / AKM870 MAX keyboard and LCD
+Exec=ak870 native
+Icon=ak870
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=keyboard;ajazz;ak870;rgb;lcd;hidraw;
+StartupNotify=true

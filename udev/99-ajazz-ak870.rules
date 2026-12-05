@@ -1,0 +1,10 @@
+# AJAZZ AK870 / AKM870 MAX (SONiX) — grant the logged-in user access to hidraw.
+# Install:
+#   sudo cp udev/99-ajazz-ak870.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+#
+# 05ac:024f is the wired keyboard (Apple's VID, spoofed by the OEM).
+# a8a5:2266 is an AJAZZ 2.4 GHz receiver seen on some units.
+
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="024f", TAG+="uaccess", GROUP="users", MODE="0660"
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="a8a5", ATTRS{idProduct}=="2266", TAG+="uaccess", GROUP="users", MODE="0660"
