@@ -1,7 +1,8 @@
 # Maintainer: imamyr <imamyabunaiya13@gmail.com>
-# Replace YOURNAME below with your GitHub account before publishing.
-# After tagging the first release, replace sha256sums=('SKIP') with:
+# Source: https://github.com/xcvbn13/ak870-linux
+# For a new release: bump pkgver, tag it, then refresh the checksum with
 #   makepkg -g -f -p PKGBUILD
+# and regenerate .SRCINFO.
 
 pkgname=ak870-linux
 pkgver=1.0.0

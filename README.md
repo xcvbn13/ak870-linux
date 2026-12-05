@@ -140,48 +140,40 @@ frames are 160x96 RGB565 little-endian, 30720 bytes each.
 
 ## Publishing to GitHub and AUR
 
-The repository name must be `ak870-linux` (or adjust `_github` and the source
-URL in `PKGBUILD`). First replace the placeholder:
+Source lives at <https://github.com/xcvbn13/ak870-linux>, tagged `v1.0.0`.
+`PKGBUILD` and `.SRCINFO` already point at that repository and checksum.
+
+For a new release:
 
 ```bash
-sed -i 's/^_github=YOURNAME/_github=your-github-user/' PKGBUILD
-sed -i 's|^# Maintainer:.*|# Maintainer: Your Name <you@example.com>|' PKGBUILD
-```
+# bump pkgver in PKGBUILD, then
+git add -A
+git commit -m "ak870-linux X.Y.Z"
+git tag vX.Y.Z
+git push origin master --tags
 
-Then publish the source and tag the release:
-
-```bash
-git init
-git branch -M main
-git add .
-git commit -m "ak870-linux 1.0.0"
-git tag v1.0.0
-git remote add origin git@github.com:your-github-user/ak870-linux.git
-git push -u origin main --tags
-```
-
-`makepkg` needs a real checksum once the tag exists:
-
-```bash
+# after the tag exists, refresh the checksum
 makepkg -g -f -p PKGBUILD
-# replace sha256sums=('SKIP') in PKGBUILD with the printed line
+# replace sha256sums=('SKIP')
 makepkg --printsrcinfo > .SRCINFO
-makepkg -si          # final local build/install test
+git add PKGBUILD .SRCINFO
+git commit -m "Set source checksum for X.Y.Z"
+git push
 ```
 
-Publish the AUR package (requires an AUR account and SSH key):
+Publish the AUR package (requires an AUR account with your SSH key added):
 
 ```bash
 git clone ssh://aur@aur.archlinux.org/ak870-linux.git aur-ak870-linux
 cp PKGBUILD .SRCINFO aur-ak870-linux/
 cd aur-ak870-linux
 git add PKGBUILD .SRCINFO
-git commit -m "Initial upload: 1.0.0"
+git commit -m "Initial upload: X.Y.Z"
 git push
 ```
 
-After the push, users install with `yay -S ak870-linux`. Bump `pkgver`,
-regenerate `.SRCINFO`, commit, and push for each release.
+After the push, users install with `yay -S ak870-linux`. For later AUR
+releases, bump `pkgver`, regenerate `.SRCINFO`, commit and push again.
 
 ## Caveats
 
