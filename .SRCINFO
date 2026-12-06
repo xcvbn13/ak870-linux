@@ -13,6 +13,6 @@ pkgbase = ak870-linux
 	optdepends = python-pillow: LCD image and GIF upload
 	optdepends = chromium: browser-window fallback (ak870 desktop)
 	source = ak870-linux-1.0.2.tar.gz::https://github.com/xcvbn13/ak870-linux/archive/refs/tags/v1.0.2.tar.gz
-	sha256sums = SKIP
+	sha256sums = 3b5969b0362ee524995efe2f32cb3c1349dfd4498df5bb128ef6af1dffd63a08
 
 pkgname = ak870-linux
