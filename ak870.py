@@ -164,6 +164,12 @@ MOUSE_BUTTONS = {
 def clamp(v, lo, hi):
     return max(lo, min(hi, v))
 
+def battery_level(v):
+    """Normalise a raw battery reply byte. 0 means 'no data', 0xFF full."""
+    if not v:
+        return None
+    return 100 if v >= 100 else int(v)
+
 
 def parse_hex_color(value: str):
     v = value.strip().lstrip("#")
@@ -815,6 +821,20 @@ class WiredDevice:
             out += self._get()[1:65]
         return bytes(out[:packets * 64])
 
+    def battery(self):
+        """Battery query: unnumbered feature report, opcode 0x20 sub 0x01."""
+        if self.dry:
+            return None
+        p = bytearray(64)
+        p[0], p[1] = 0x20, 0x01
+        self._set(p)
+        for _ in range(6):
+            time.sleep(0.03)
+            r = self._get()
+            if len(r) >= 5 and r[1] == 0x20:
+                return battery_level(r[4])
+        return None
+
     # -- bulk ------------------------------------------------------------
     def write_bulk(self, chunk):
         if self.dry:
@@ -1045,7 +1065,7 @@ class DongleDevice:
 
     def battery(self):
         r = self.send(0x20, 0x01)
-        return clamp(r[3], 0, 100) if r and len(r) > 3 and r[3] else None
+        return battery_level(r[3]) if r and len(r) > 3 else None
 
     def set_lighting(self, mode, rgb=(255, 255, 255), colorful=0, brightness=5,
                      speed=3, direction=0):
@@ -1133,6 +1153,14 @@ class Controller:
             "effects": [{"value": n, "name": name} for n, name in EFFECTS],
             "state": self.state,
         }
+
+    def battery(self):
+        """Charge percent, or None when the transport has no battery data."""
+        try:
+            with self.device() as d:
+                return d.battery() if hasattr(d, "battery") else None
+        except (DeviceError, OSError):
+            return None
 
 
 # --------------------------------------------------------------------------- #
@@ -1527,9 +1555,7 @@ def make_handler(controller):
                         raise ApiError("could not read per-key colours", 502)
                     self._send(200, {"colors": {str(k): list(v) for k, v in colors.items()}})
                 elif path == "/api/battery":
-                    with controller.device() as d:
-                        level = d.battery() if hasattr(d, "battery") else None
-                    self._send(200, {"battery": level})
+                    self._send(200, {"battery": controller.battery()})
                 else:
                     raise ApiError("not found", 404)
             except (ApiError, DeviceError, ValueError) as e:

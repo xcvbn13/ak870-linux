@@ -220,9 +220,15 @@ class Ak870Window(Adw.ApplicationWindow):
 
         header = Adw.HeaderBar()
         self.status_label = Gtk.Label(label="")
-        self.status_label.add_css_class("dim-label")
+        self.status_label.add_css_class("heading")
         self.status_label.set_margin_start(10)
         header.pack_start(self.status_label)
+
+        self.battery_label = Gtk.Label(label="")
+        self.battery_label.add_css_class("heading")
+        self.battery_label.set_margin_start(10)
+        self.battery_label.set_visible(False)
+        header.pack_start(self.battery_label)
 
         refresh = Gtk.Button(icon_name="view-refresh-symbolic")
         refresh.set_tooltip_text("Reconnect / refresh status")
@@ -247,6 +253,8 @@ class Ak870Window(Adw.ApplicationWindow):
         self._build_settings()
         self._build_screen()
         self.refresh_status()
+        self.refresh_battery()
+        GLib.timeout_add_seconds(60, self.refresh_battery)
 
     # ------------------------------------------------------------------ util
     def _on_close(self, *_args):
@@ -297,6 +305,21 @@ class Ak870Window(Adw.ApplicationWindow):
             self.status_label.set_text(st["name"] or "connected")
         else:
             self.status_label.set_text("not connected")
+
+    def refresh_battery(self):
+        def worker():
+            GLib.idle_add(self._set_battery, self.controller.battery())
+
+        threading.Thread(target=worker, daemon=True).start()
+        return True
+
+    def _set_battery(self, level):
+        if level is None:
+            self.battery_label.set_visible(False)
+        else:
+            self.battery_label.set_text("Battery %d%%" % level)
+            self.battery_label.set_visible(True)
+        return False
 
     def _page(self, title, icon):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)

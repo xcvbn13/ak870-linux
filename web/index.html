@@ -32,6 +32,7 @@
   .key .lbl { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--dim); pointer-events:none; }
   .keyswrap { background:#12141a; border-radius:8px; padding:8px; overflow:auto; }
   .msg { font-size:12px; color:var(--dim); min-height:16px; margin-top:8px; word-break:break-word; }
+  #devname, #batt { color:var(--fg); font-weight:700; }
   .msg.err { color:#ff7b72; }
   .msg.ok { color:#3dd68c; }
   .swatches { display:flex; gap:6px; flex-wrap:wrap; }
@@ -48,6 +49,7 @@
   <div class="dot" id="dot"></div>
   <h1>AJAZZ AK870</h1>
   <span class="msg" id="devname" style="margin:0"></span>
+  <span class="msg" id="batt" style="margin:0" hidden></span>
   <button id="quit" style="margin-left:auto">Quit</button>
 </header>
 <main>
@@ -141,6 +143,16 @@ async function api(path, opts) {
 }
 function msg(id, text, cls) { const e = $(id); e.textContent = text; e.className = 'msg ' + (cls||''); }
 
+async function refreshBattery() {
+  const el = $('batt');
+  try {
+    const r = await api('/api/battery');
+    if (r.battery === null || r.battery === undefined) { el.hidden = true; return; }
+    el.textContent = `Battery ${r.battery}%`;
+    el.hidden = false;
+  } catch (e) { el.hidden = true; }
+}
+
 async function init() {
   const desktopMode = new URLSearchParams(location.search).has('desktop');
   if (desktopMode) $('quit').style.display = 'none';
@@ -169,6 +181,8 @@ async function init() {
   } catch (e) {
     msg('devname', 'status error: ' + e.message, 'err');
   }
+  refreshBattery();
+  setInterval(refreshBattery, 30000);
   $('bright').oninput = e => $('brightv').textContent = e.target.value;
   $('speed').oninput = e => $('speedv').textContent = e.target.value;
   $('dir').oninput = e => $('dirv').textContent = e.target.value;

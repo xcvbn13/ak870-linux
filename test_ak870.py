@@ -82,6 +82,13 @@ def test_screen_buffer():
     assert buf[256:258] == bytes((0x00, 0xF8)), buf[256:258].hex()
 
 
+def test_battery_level():
+    assert ak870.battery_level(0) is None
+    assert ak870.battery_level(None) is None
+    assert ak870.battery_level(0xFF) == 100
+    assert ak870.battery_level(85) == 85
+    assert ak870.battery_level(150) == 100
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
