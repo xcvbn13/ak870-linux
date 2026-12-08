@@ -18,7 +18,7 @@ optdepends=('python-pillow: LCD image and GIF upload'
             'chromium: browser-window fallback (ak870 desktop)')
 install="$pkgname.install"
 source=("$pkgname-$pkgver.tar.gz::https://github.com/$_github/$_repo/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('22f4a1612664a21078b842b0d3ee0bb894f98a0bbc0960dfcff58f0b40569401')
 
 check() {
   cd "$_repo-$pkgver"
