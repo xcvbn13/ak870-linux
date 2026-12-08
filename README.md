@@ -1,4 +1,4 @@
-# AJAZZ AK870 Linux control
+# AJAZZ AK870 RGB Keyboard Driver
 
 Native Linux (CachyOS / Arch) control for the **AJAZZ AK870 / AKM870 MAX**
 SONiX 3-mode RGB keyboard, including its 160x96 LCD.
@@ -15,19 +15,19 @@ verified against the real keyboard.
 ### Arch / CachyOS package
 
 The package is published on the AUR as
-[`ak870-linux`](https://aur.archlinux.org/packages/ak870-linux):
+[`ajazz-ak870-keyboard-driver`](https://aur.archlinux.org/packages/ajazz-ak870-keyboard-driver):
 
 ```bash
-yay -S ak870-linux
+yay -S ajazz-ak870-keyboard-driver
 # or build the AUR package directly
-git clone https://aur.archlinux.org/ak870-linux.git
-cd ak870-linux && makepkg -si
+git clone https://aur.archlinux.org/ajazz-ak870-keyboard-driver.git
+cd ajazz-ak870-keyboard-driver && makepkg -si
 ```
 
-The package installs `ak870`, the native desktop entry (`AJAZZ AK870` in the
-app menu), the icon, and the udev rule. `python-pillow` is an optional
-dependency, needed only for LCD image/GIF upload. The native UI needs GTK 4,
-libadwaita and `python-gobject`, which the package pulls in.
+The package installs `ak870`, the native desktop entry (`AJAZZ AK870 RGB
+Keyboard Driver` in the app menu), the icon, and the udev rule. `python-pillow`
+is an optional dependency, needed only for LCD image/GIF upload. The native UI
+needs GTK 4, libadwaita and `python-gobject`, which the package pulls in.
 
 ### From this directory
 
@@ -149,7 +149,7 @@ For a new release:
 ```bash
 # bump pkgver in PKGBUILD, then
 git add -A
-git commit -m "ak870-linux X.Y.Z"
+git commit -m "AJAZZ AK870 RGB Keyboard Driver X.Y.Z"
 git tag vX.Y.Z
 git push origin master --tags
 
@@ -165,16 +165,16 @@ git push
 Publish the AUR package (requires an AUR account with your SSH key added):
 
 ```bash
-git clone ssh://aur@aur.archlinux.org/ak870-linux.git aur-ak870-linux
-cp PKGBUILD .SRCINFO ak870-linux.install aur-ak870-linux/
-cd aur-ak870-linux
-git add PKGBUILD .SRCINFO ak870-linux.install
+git clone ssh://aur@aur.archlinux.org/ajazz-ak870-keyboard-driver.git aur-ajazz-ak870
+cp PKGBUILD .SRCINFO ajazz-ak870-keyboard-driver.install aur-ajazz-ak870/
+cd aur-ajazz-ak870
+git add PKGBUILD .SRCINFO ajazz-ak870-keyboard-driver.install
 git commit -m "Initial upload: X.Y.Z"
 git push
 ```
 
-After the push, users install with `yay -S ak870-linux`. For later AUR
-releases, bump `pkgver`, regenerate `.SRCINFO`, commit and push again.
+After the push, users install with `yay -S ajazz-ak870-keyboard-driver`. For
+later AUR releases, bump `pkgver`, regenerate `.SRCINFO`, commit and push again.
 
 ## Caveats
 

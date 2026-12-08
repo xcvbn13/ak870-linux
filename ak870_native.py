@@ -209,7 +209,7 @@ class Ak870Window(Adw.ApplicationWindow):
         self.screen_path = None
 
         self.set_default_size(1180, 820)
-        self.set_icon_name("ak870")
+        self.set_icon_name("ajazz-ak870-keyboard-driver")
         self.connect("close-request", self._on_close)
 
         self.toast_overlay = Adw.ToastOverlay()

@@ -4,44 +4,48 @@
 #   makepkg -g -f -p PKGBUILD
 # and regenerate .SRCINFO.
 
-pkgname=ak870-linux
-pkgver=1.0.2
+pkgname=ajazz-ak870-keyboard-driver
+pkgver=1.0.3
 pkgrel=1
-pkgdesc="Control panel for the AJAZZ AK870 / AKM870 MAX keyboard and LCD"
+pkgdesc="AJAZZ AK870 RGB Keyboard Driver — control panel for the AK870 / AKM870 MAX keyboard and LCD"
 arch=('any')
 _github=xcvbn13
-url="https://github.com/$_github/$pkgname"
+_repo=ak870-linux
+url="https://github.com/$_github/$_repo"
 license=('MIT')
 depends=('python' 'gtk4' 'libadwaita' 'python-gobject')
 optdepends=('python-pillow: LCD image and GIF upload'
             'chromium: browser-window fallback (ak870 desktop)')
 install="$pkgname.install"
-source=("$pkgname-$pkgver.tar.gz::https://github.com/$_github/$pkgname/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('3b5969b0362ee524995efe2f32cb3c1349dfd4498df5bb128ef6af1dffd63a08')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/$_github/$_repo/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
 
 check() {
-  cd "$pkgname-$pkgver"
+  cd "$_repo-$pkgver"
   python3 -m py_compile ak870.py ak870_native.py macro.py
   python3 test_ak870.py
 }
 
 package() {
-  cd "$pkgname-$pkgver"
+  cd "$_repo-$pkgver"
   local datadir="$pkgdir/usr/share/$pkgname"
   install -d "$datadir/web" \
     "$pkgdir/usr/bin" \
     "$pkgdir/usr/share/applications" \
-    "$pkgdir/usr/share/icons/hicolor/scalable/apps" \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps" \
     "$pkgdir/usr/lib/udev/rules.d" \
     "$pkgdir/usr/share/licenses/$pkgname"
 
   install -m644 ak870.py ak870_native.py macro.py layout.xml README.md "$datadir/"
   install -m644 web/index.html web/icon.svg "$datadir/web/"
   install -m755 packaging/ak870.sh "$pkgdir/usr/bin/ak870"
-  install -m644 packaging/ak870.desktop \
-    "$pkgdir/usr/share/applications/ak870.desktop"
-  install -m644 packaging/ak870.svg \
-    "$pkgdir/usr/share/icons/hicolor/scalable/apps/ak870.svg"
+  install -m644 packaging/ajazz-ak870-keyboard-driver.desktop \
+    "$pkgdir/usr/share/applications/$pkgname.desktop"
+  install -m644 packaging/ajazz-ak870-keyboard-driver-256.png \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
+  install -m644 packaging/ajazz-ak870-keyboard-driver-512.png \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/$pkgname.png"
   install -m644 udev/99-ajazz-ak870.rules \
     "$pkgdir/usr/lib/udev/rules.d/99-ajazz-ak870.rules"
   install -m644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

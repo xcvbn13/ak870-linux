@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AJAZZ AK870 RGB Keyboard Driver
+GenericName=RGB Keyboard Driver
+Comment=Control panel for the AJAZZ AK870 / AKM870 MAX keyboard and LCD
+Exec=ak870 native
+Icon=ajazz-ak870-keyboard-driver
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=keyboard;ajazz;ak870;rgb;lcd;hidraw;driver;
+StartupNotify=true
