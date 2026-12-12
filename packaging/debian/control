@@ -1,0 +1,12 @@
+Package: ajazz-ak870-keyboard-driver
+Version: __VER__-1
+Architecture: all
+Maintainer: Imamyr <imamyabunaiya13@gmail.com>
+Depends: python3, python3-gobject, gir1.2-gtk-4.0, gir1.2-libadwaita-1
+Suggests: python3-pil, chromium
+Section: utils
+Priority: optional
+Homepage: https://github.com/xcvbn13/ak870-linux
+Description: AJAZZ AK870 RGB Keyboard Driver
+ Control panel for the AJAZZ AK870 / AKM870 MAX keyboard and LCD:
+ lighting, per-key RGB, remaps, system settings and the 160x96 LCD.

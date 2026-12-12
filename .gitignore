@@ -13,3 +13,6 @@ __pycache__/
 # Editor
 .vscode/
 .idea/
+
+# Debian build output
+dist/

@@ -12,6 +12,22 @@ verified against the real keyboard.
 
 ## Install
 
+### Debian / Ubuntu (.deb)
+
+Grab `ajazz-ak870-keyboard-driver_*_all.deb` from the [releases
+page](https://github.com/xcvbn13/ak870-linux/releases), then:
+
+```bash
+sudo apt install ./ajazz-ak870-keyboard-driver_*_all.deb
+```
+
+Or build it from this checkout (needs only `tar` + `ar`):
+
+```bash
+packaging/build-deb.sh
+sudo apt install dist/ajazz-ak870-keyboard-driver_*_all.deb
+```
+
 ### Arch / CachyOS package
 
 The package is published on the AUR as

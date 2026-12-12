@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+udevadm control --reload-rules || true
+udevadm trigger --subsystem-match=hidraw || true
+echo "Reconnect the keyboard once, then launch 'AJAZZ AK870 RGB Keyboard Driver' or run: ak870 native"
