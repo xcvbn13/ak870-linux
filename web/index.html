@@ -6,142 +6,799 @@
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <title>AJAZZ AK870</title>
 <style>
-  :root { color-scheme: dark; --bg:#15171c; --panel:#1e212a; --line:#2c3140; --fg:#e6e9ef; --dim:#8b93a7; --acc:#ffb400; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
-  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); }
-  h1 { font-size:16px; margin:0; font-weight:600; }
-  .dot { width:9px; height:9px; border-radius:50%; background:#e5484d; }
-  .dot.on { background:#3dd68c; }
-  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; padding:16px 20px 60px; }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
-  section h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 12px; }
-  label { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:7px 0; color:var(--dim); font-size:13px; }
-  input[type=range] { flex:1; accent-color:var(--acc); }
-  input[type=number], select, input[type=text] { background:#161922; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
-  input[type=color] { background:none; border:1px solid var(--line); border-radius:6px; width:42px; height:30px; padding:0; }
-  button { background:#2a3040; color:var(--fg); border:1px solid var(--line); border-radius:7px; padding:7px 14px; cursor:pointer; font-size:13px; }
-  button:hover { background:#343b4d; }
-  button.primary { background:var(--acc); color:#1a1200; border-color:transparent; font-weight:600; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .kbd { display:grid; gap:0; }
-  .key { position:relative; background:#232733; border:1px solid #323848; border-radius:4px; cursor:pointer; }
-  .key.sel { outline:2px solid var(--acc); }
-  .key .sw { position:absolute; inset:3px; border-radius:2px; opacity:.85; display:none; }
-  .key.painted .sw { display:block; }
-  .key .lbl { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--dim); pointer-events:none; }
-  .keyswrap { background:#12141a; border-radius:8px; padding:8px; overflow:auto; }
-  .msg { font-size:12px; color:var(--dim); min-height:16px; margin-top:8px; word-break:break-word; }
-  #devname, #batt { color:var(--fg); font-weight:700; }
-  .msg.err { color:#ff7b72; }
-  .msg.ok { color:#3dd68c; }
+  :root {
+    color-scheme: dark;
+    --bg:#1b1b1e; --side:#151517; --bar:#1e1e21; --panel:#242427;
+    --input:#2d2d31; --line:#3a3a40; --fg:#f2f2f4; --dim:#a5a5ad;
+    --acc:#ff7a00; --acc2:#ff9633; --ok:#3dd68c; --err:#ff7b72;
+  }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body { margin:0; overflow:hidden; background:var(--bg); color:var(--fg);
+    font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  button, input, select { font:inherit; color:inherit; }
+  button { background:var(--input); border:1px solid var(--line); border-radius:6px;
+    padding:7px 12px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:#5a5a64; background:#36363c; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#1b1000; font-weight:600; }
+  button.primary:hover:not(:disabled) { background:var(--acc2); border-color:var(--acc2); }
+  input[type=text], input[type=number], select {
+    background:var(--input); border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  input[type=range] { accent-color:var(--acc); }
+  input[type=checkbox], input[type=radio] { accent-color:var(--acc); width:16px; height:16px; }
+  select option:disabled { color:#777; }
+  #app { display:flex; height:100vh; }
+  .sidebar { width:68px; flex:0 0 68px; background:var(--side); border-right:1px solid #25252a;
+    display:flex; flex-direction:column; align-items:center; padding:10px 0; gap:6px; }
+  .brand { font-size:10px; letter-spacing:.14em; color:var(--acc); font-weight:700; margin-bottom:14px; }
+  .navbtn { width:46px; height:42px; padding:0; display:flex; align-items:center; justify-content:center;
+    background:transparent; border:0; border-radius:8px; color:#d8d8de; }
+  .navbtn svg { width:25px; height:25px; stroke:currentColor; fill:none; stroke-width:1.8;
+    stroke-linecap:round; stroke-linejoin:round; }
+  .navbtn:hover { background:#25252a; border:0; }
+  .navbtn.active { color:var(--acc); }
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .topbar { height:52px; flex:0 0 52px; display:flex; align-items:center; padding:0 18px 0 22px;
+    background:var(--bar); border-bottom:1px solid #26262b; gap:16px; }
+  .pagetitle { font-size:20px; font-weight:600; min-width:230px; }
+  .devtitle { flex:1; text-align:center; font-size:17px; font-weight:700; letter-spacing:.01em; }
+  .topright { display:flex; align-items:center; gap:10px; min-width:230px; justify-content:flex-end; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#e5484d; flex:0 0 9px; }
+  .dot.on { background:var(--ok); }
+  .devname, .batt { font-size:12px; font-weight:700; color:#fff; white-space:nowrap; }
+  .batt { color:#fff; }
+  .content { flex:1; min-height:0; position:relative; }
+  .page { position:absolute; inset:0; display:none; padding:10px 18px 14px; min-height:0; }
+  .page.active { display:flex; flex-direction:column; }
+  .split { display:flex; gap:24px; flex:1; min-height:0; }
+  .leftcol { width:255px; flex:0 0 255px; display:flex; flex-direction:column; min-height:0; }
+  .center { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; }
+  .toolrow { display:flex; gap:10px; margin-bottom:10px; }
+  .toolbtn { width:34px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+    background:transparent; border:0; color:#f0f0f2; font-size:17px; }
+  .toolbtn:hover:not(:disabled) { background:#303036; border:0; }
+  .list { display:flex; flex-direction:column; gap:6px; overflow:auto; min-height:0; }
+  .listitem { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:6px;
+    cursor:pointer; font-size:14px; border:1px solid transparent; }
+  .listitem:hover { background:#28282d; }
+  .listitem.active { background:var(--acc); color:#1b1000; font-weight:600; }
+  .radio { width:14px; height:14px; border-radius:50%; border:2px solid #e6e6ea; flex:0 0 14px; background:transparent; }
+  .listitem.active .radio { background:#fff; border-color:#fff; }
+  .kb-stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:2px 0 8px; }
+  .kb-frame { width:100%; max-width:760px; padding:12px; border-radius:22px;
+    background:linear-gradient(180deg,#dcdcf2 0%,#c7c7e3 100%);
+    box-shadow:0 10px 24px #0008, inset 0 1px 0 #fff8; }
+  .kb-board { position:relative; width:100%; aspect-ratio:800/300; }
+  .key { position:absolute; border-radius:6px; background:#bcbce0; border:1px solid #8f8fbe;
+    color:#161625; display:flex; align-items:center; justify-content:center;
+    font-size:clamp(6px,1.05vw,12px); font-weight:600; overflow:hidden; cursor:pointer;
+    box-shadow:inset 0 -2px 0 #0002, inset 0 1px 0 #fff9; user-select:none; touch-action:none; }
+  .key:hover { filter:brightness(1.06); }
+  .key.sel { outline:3px solid var(--acc); outline-offset:-1px; z-index:2; }
+  .key .klbl { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    pointer-events:none; padding:1px; text-align:center; line-height:1.05; }
+  .key .kbadge { position:absolute; left:1px; right:1px; bottom:1px; font-size:6px; font-weight:700;
+    color:#9a2b00; text-align:center; overflow:hidden; white-space:nowrap; pointer-events:none; line-height:1; }
+  .key.painted .klbl { opacity:.75; }
+  .hintline { font-size:12px; color:var(--dim); text-align:center; padding:4px 0; }
+  .moderow { display:flex; align-items:center; justify-content:center; gap:38px; margin-bottom:4px; }
+  .layer-toggle { display:flex; background:#2a2a2f; border-radius:22px; padding:3px; gap:2px; }
+  .pill { border-radius:18px; border:0; background:transparent; padding:7px 24px; font-weight:600; }
+  .pill.active { background:var(--acc); color:#1a1000; }
+  .mode-toggle { display:flex; gap:22px; }
+  .linkbtn { background:transparent; border:0; color:#f0f0f2; font-weight:600; padding:6px 4px; }
+  .linkbtn.active { color:var(--acc); }
+  .panel { background:var(--panel); border:1px solid #303036; border-radius:8px; padding:12px; }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .col { display:flex; flex-direction:column; gap:8px; }
+  .lbl { color:#e4e4ea; font-size:13px; font-weight:600; margin-bottom:4px; }
+  .dim { color:var(--dim); font-size:12px; }
+  .ctrlrow { display:flex; gap:36px; margin-top:8px; align-items:flex-start; }
+  .ctrlcol { flex:1; min-width:220px; }
+  .sliderline { display:flex; align-items:center; gap:10px; }
+  .sliderline input[type=range] { flex:1; }
+  .sliderline output { min-width:28px; text-align:center; font-weight:600; }
+  .bottombar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:8px; }
+  .msg { font-size:12px; color:var(--dim); min-height:17px; }
+  .msg.err { color:var(--err); }
+  .msg.ok { color:var(--ok); }
   .swatches { display:flex; gap:6px; flex-wrap:wrap; }
-  .swatches button { padding:2px 8px; font-size:12px; }
-  .kmpop { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; padding:20px; z-index:10; }
-  .kmpop.open { display:flex; }
-  .kmpop .box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; width:min(420px,100%); }
-  .kmpop h3 { margin:0 0 4px; font-size:15px; }
-  .kmpop .sub { color:var(--dim); font-size:12px; margin-bottom:12px; }
+  .swatches button { width:24px; height:24px; padding:0; border-radius:3px; border:1px solid #666; }
+  .cp { display:flex; gap:18px; align-items:flex-start; }
+  .wheelwrap { position:relative; width:150px; height:150px; flex:0 0 150px; border-radius:50%; overflow:hidden; }
+  .wheelwrap canvas { width:150px; height:150px; display:block; cursor:crosshair; }
+  .wheelmark { position:absolute; width:12px; height:12px; border:2px solid #fff; border-radius:50%;
+    box-shadow:0 0 0 1px #0008; pointer-events:none; transform:translate(-50%,-50%); }
+  .cp-right { flex:1; min-width:180px; display:flex; flex-direction:column; gap:7px; }
+  .rgbrow { display:flex; align-items:center; gap:8px; }
+  .rgbrow span { width:14px; font-weight:600; }
+  .rgbrow input[type=range] { flex:1; }
+  .rgbrow input[type=number] { width:58px; padding:3px 5px; }
+  .colorprev { width:44px; height:34px; border-radius:4px; border:2px solid #fff; cursor:pointer; }
+  .macro-grid { display:grid; grid-template-columns:minmax(260px,0.9fr) minmax(320px,1.1fr); gap:26px; flex:1; min-height:0; }
+  .macro-form { display:flex; flex-direction:column; gap:10px; min-height:0; }
+  .macro-events { display:flex; flex-direction:column; min-height:0; gap:8px; }
+  table.evtable { width:100%; border-collapse:collapse; font-size:13px; }
+  table.evtable th { text-align:left; color:#ddd; font-weight:600; padding:6px 8px; border-bottom:1px solid #3a3a40; }
+  table.evtable td { padding:5px 8px; border-bottom:1px solid #303036; cursor:pointer; }
+  table.evtable tr.sel td { background:#3a2a1a; }
+  .evscroll { overflow:auto; max-height:250px; border:1px solid var(--line); border-radius:6px; }
+  .tft-layout { display:flex; gap:16px; flex:1; min-height:0; }
+  .tft-left { width:160px; flex:0 0 160px; display:flex; flex-direction:column; gap:12px; }
+  .previewbox { background:#111; border:2px solid #333; border-radius:6px; padding:0; overflow:hidden; }
+  .previewbox.active { border-color:var(--acc); }
+  .previewbox canvas { display:block; width:100%; aspect-ratio:160/96; image-rendering:pixelated; background:#000; }
+  .framecount { background:var(--acc); color:#1a1000; text-align:center; font-weight:600; padding:2px; font-size:12px; }
+  .addframe { height:92px; border-radius:6px; background:#242427; border:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; color:#ddd; font-size:12px; cursor:pointer; }
+  .addframe span:first-child { font-size:32px; line-height:1; font-weight:300; }
+  .tft-center { flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .tft-tabs { display:flex; align-items:center; gap:18px; }
+  .tabbtn { background:transparent; border:0; padding:4px 2px; color:#ddd; font-weight:600; }
+  .tabbtn.active { color:var(--acc); }
+  .tft-viewport { position:relative; flex:1; min-height:0; background:#000; display:flex; align-items:center;
+    justify-content:center; border:1px solid #333; overflow:hidden; }
+  .tft-viewport canvas { width:100%; max-width:640px; max-height:100%; aspect-ratio:160/96; image-rendering:pixelated;
+    background:#000; cursor:crosshair; touch-action:none; }
+  .grid-overlay { position:absolute; pointer-events:none; max-width:640px; width:100%; aspect-ratio:160/96;
+    background-image:linear-gradient(#ffffff18 1px,transparent 1px),linear-gradient(90deg,#ffffff18 1px,transparent 1px);
+    background-size:calc(100%/16) calc(100%/12); display:none; }
+  .tft-strip { display:flex; gap:10px; overflow-x:auto; padding:4px 2px; min-height:78px; align-items:flex-start; }
+  .thumb { width:82px; flex:0 0 82px; cursor:pointer; border:2px solid transparent; border-radius:4px; padding:2px; }
+  .thumb.active { border-color:var(--acc); }
+  .thumb canvas { display:block; width:78px; height:47px; background:#000; image-rendering:pixelated; }
+  .thumb input { width:100%; margin-top:2px; padding:1px 3px; text-align:center; font-size:11px; }
+  .tft-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .tft-tools input[type=number] { width:58px; }
+  .tft-right { width:238px; flex:0 0 238px; display:flex; flex-direction:column; gap:10px; }
+  .tft-right .cp { flex-direction:column; }
+  .tft-right .cp-right { width:100%; }
+  .sidebtn { width:100%; background:#2a2a2f; border:0; padding:9px; border-radius:6px; color:#eee; font-weight:600; }
+  .sidebtn:hover:not(:disabled) { background:#393940; }
+  .modal { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; z-index:50; padding:20px; }
+  .modal.open { display:flex; }
+  .modalbox { width:min(520px,100%); max-height:90vh; overflow:auto; background:var(--panel);
+    border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .modalbox h3 { margin:0 0 2px; font-size:17px; }
+  .modalbox .sub { color:var(--dim); font-size:12px; margin-bottom:12px; }
+  .field { margin:9px 0; }
+  .field label { display:block; font-size:12px; color:var(--dim); margin-bottom:4px; }
+  .field input[type=text], .field select { width:100%; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#111; color:#fff;
+    padding:10px 18px; border:1px solid #444; border-radius:8px; z-index:99; opacity:0; transition:opacity .15s;
+    pointer-events:none; font-size:13px; max-width:80vw; }
+  .toast.show { opacity:.95; }
+  .toast.err { border-color:#a33; color:#ffb3ad; }
+  .checkrow { display:flex; align-items:center; gap:8px; font-size:14px; color:#eee; cursor:pointer; }
+  .settings-grid { display:grid; grid-template-columns:260px 1fr; gap:26px; flex:1; min-height:0; }
+  .settings-form { display:flex; flex-direction:column; gap:10px; }
+  .settings-form select { width:100%; }
+  .settings-form .sidebtn { text-align:center; }
+  .settings-keys { display:flex; flex-direction:column; align-items:center; gap:12px; min-width:0; }
+  .settings-keys .kb-frame { max-width:700px; }
+  .settings-checks { width:100%; max-width:620px; display:flex; flex-direction:column; gap:12px; padding-left:20px; }
+  .music-controls { display:grid; grid-template-columns:1fr 1fr; gap:26px 60px; margin-top:10px; }
+  .music-controls select { width:100%; }
+  .unsupported-note { background:#2a2318; border:1px solid #5a4420; color:#f3c98b; border-radius:6px;
+    padding:7px 10px; font-size:12px; margin-top:6px; }
+  @media (max-width:1000px) {
+    .leftcol { width:205px; flex-basis:205px; }
+    .macro-grid { grid-template-columns:1fr; }
+    .topright { min-width:auto; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="dot" id="dot"></div>
-  <h1>AJAZZ AK870</h1>
-  <span class="msg" id="devname" style="margin:0"></span>
-  <span class="msg" id="batt" style="margin:0" hidden></span>
-  <button id="quit" style="margin-left:auto">Quit</button>
-</header>
-<main>
-  <section id="sec-light">
-    <h2>Lighting</h2>
-    <label>Effect <select id="effect"></select></label>
-    <label>Colour <input type="color" id="color" value="#ffff00"></label>
-    <label>Brightness <input type="range" id="bright" min="0" max="5" value="5"><span id="brightv">5</span></label>
-    <label>Speed <input type="range" id="speed" min="0" max="5" value="3"><span id="speedv">3</span></label>
-    <label>Direction <input type="range" id="dir" min="0" max="3" value="0"><span id="dirv">0</span></label>
-    <label style="justify-content:flex-start;gap:8px"><input type="checkbox" id="colorful"> Colourful</label>
-    <div class="row"><button class="primary" id="apply-light">Apply</button></div>
-    <div class="msg" id="lightmsg"></div>
-  </section>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">AJAZZ</div>
+    <button class="navbtn" data-page="config" title="My Exclusive Config">
+      <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+    </button>
+    <button class="navbtn" data-page="macro" title="Macro Manager">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h2m3 0h2m3 0h1M7 13h1m2 0h2m3 0h2M7 16h10"/></svg>
+    </button>
+    <button class="navbtn" data-page="lighting" title="Lighting Mode">
+      <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 00-4-10z"/></svg>
+    </button>
+    <button class="navbtn" data-page="tft" title="TFT Screen">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    </button>
+    <button class="navbtn" data-page="userlight" title="User Lighting">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>
+    </button>
+    <button class="navbtn" data-page="realtime" title="Real-time Lighting">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="10" cy="17" r="1.5"/></svg>
+    </button>
+    <button class="navbtn" data-page="music" title="Music Rhythm">
+      <svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+    </button>
+    <button class="navbtn" data-page="settings" title="System Settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 00-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 00-1.7 1l-2.4-1-2 3.5 2 1.5a7 7 0 000 2l-2 1.5 2 3.5 2.4-1a7 7 0 001.7 1l.3 2.5h5l.3-2.5a7 7 0 001.7-1l2.4 1 2-3.5-2-1.5a7 7 0 00.1-1z"/></svg>
+    </button>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="pagetitle" id="pagetitle">My Exclusive Config</div>
+      <div class="devtitle">AJAZZ AK870</div>
+      <div class="topright">
+        <span class="dot" id="dot"></span>
+        <span class="devname" id="devname"></span>
+        <span class="batt" id="batt" hidden></span>
+        <button id="quit">Quit</button>
+      </div>
+    </header>
+    <div class="content">
 
-  <section id="sec-perkey">
-    <h2>Per-key colours</h2>
-    <div class="row" style="margin-bottom:8px">
-      <input type="color" id="pk-color" value="#ff0000">
-      <button id="pk-floor">Paint selected</button>
-      <button id="pk-clear">Clear all</button>
-      <button class="primary" id="pk-apply">Upload</button>
+      <section id="page-config" class="page active">
+        <div class="split">
+          <aside class="leftcol">
+            <div class="toolrow">
+              <button class="toolbtn" id="prof-new" title="New config">+</button>
+              <button class="toolbtn" id="prof-copy" title="Copy config">⧉</button>
+              <button class="toolbtn" id="prof-rename" title="Rename config">✎</button>
+              <button class="toolbtn" id="prof-delete" title="Delete config">✕</button>
+              <button class="toolbtn" id="prof-import" title="Import config">⇩</button>
+              <button class="toolbtn" id="prof-export" title="Export config">⇧</button>
+            </div>
+            <div id="profile-list" class="list"></div>
+            <input type="file" id="profile-file" hidden accept=".json,application/json">
+          </aside>
+          <div class="center">
+            <div class="moderow">
+              <div class="layer-toggle">
+                <button id="layer-base" class="pill active">Top Layer</button>
+                <button id="layer-fn" class="pill">Fn Layer</button>
+              </div>
+              <div class="mode-toggle">
+                <button id="fn-momentary" class="linkbtn active">Momentary</button>
+                <button id="fn-toggle" class="linkbtn">Toggle</button>
+              </div>
+            </div>
+            <div class="kb-stage" id="kbd-config"></div>
+            <div class="hintline">Click a key to assign an action. Top Layer = base keymap, Fn Layer = Fn keymap.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-macro" class="page">
+        <div class="split">
+          <aside class="leftcol">
+            <div class="toolrow">
+              <button class="toolbtn" id="macro-new" title="New macro">+</button>
+              <button class="toolbtn" id="macro-copy" title="Copy macro">⧉</button>
+              <button class="toolbtn" id="macro-rename" title="Rename macro">✎</button>
+              <button class="toolbtn" id="macro-delete" title="Delete macro">✕</button>
+              <button class="toolbtn" id="macro-import" title="Import macro">⇩</button>
+              <button class="toolbtn" id="macro-export" title="Export macro">⇧</button>
+            </div>
+            <div class="lbl">Input Record List</div>
+            <div id="macro-list" class="list"></div>
+            <input type="file" id="macro-file" hidden accept=".json,application/json">
+          </aside>
+          <div class="macro-grid">
+            <div class="macro-form">
+              <div class="lbl">Edit Recorded Macro File</div>
+              <input type="text" id="macro-name" placeholder="Macro name">
+              <div class="row">
+                <label class="lbl" style="margin:0">Repeat Count</label>
+                <input type="number" id="macro-repeat" min="1" max="255" value="1" style="width:74px">
+              </div>
+              <div class="lbl" style="margin-top:6px">Insert Event</div>
+              <select id="macro-evtype">
+                <option value="key-down">Key Down</option>
+                <option value="key-up">Key Up</option>
+                <option value="mouse-down">Mouse Down</option>
+                <option value="mouse-up">Mouse Up</option>
+                <option value="delay">Delay</option>
+                <option value="text">Text</option>
+              </select>
+              <div class="row">
+                <select id="macro-key" style="flex:1"></select>
+                <select id="macro-mouse" hidden>
+                  <option value="left">Left</option><option value="right">Right</option><option value="middle">Middle</option>
+                </select>
+                <input type="number" id="macro-ms" min="10" max="65535" value="50" style="width:90px" hidden>
+                <input type="text" id="macro-text" placeholder="Text to type" hidden style="flex:1">
+                <button id="macro-insert">Insert</button>
+              </div>
+              <div class="lbl" style="margin-top:4px">Recording</div>
+              <label class="checkrow"><input type="radio" name="macro-rec-mode" value="interval" checked> Record Input Interval Time</label>
+              <label class="checkrow"><input type="radio" name="macro-rec-mode" value="none"> Do Not Record Input Interval Time</label>
+              <label class="checkrow"><input type="radio" name="macro-rec-mode" value="default"> Default Interval
+                <input type="number" id="macro-defint" min="10" max="1000" value="10" style="width:64px"> ms</label>
+              <div class="row">
+                <button id="macro-rec" class="primary">Start Recording</button>
+                <span class="dim">Keyboard/mouse inside this window only</span>
+              </div>
+              <div class="unsupported-note">Global mouse capture outside the browser window is OS-level and not implemented. Events recorded here can be edited and uploaded to the keyboard.</div>
+              <div class="bottomline row" style="margin-top:auto">
+                <button id="macro-save" class="primary">Save</button>
+                <button id="macro-bind">Bind to selected key</button>
+                <span class="msg" id="macro-msg"></span>
+              </div>
+            </div>
+            <div class="macro-events">
+              <div class="row" style="justify-content:space-between">
+                <div class="lbl" style="margin:0">Action Record List</div>
+                <div class="row">
+                  <button class="toolbtn" id="ev-up" title="Move up">↑</button>
+                  <button class="toolbtn" id="ev-down" title="Move down">↓</button>
+                  <button class="toolbtn" id="ev-del" title="Delete event">✕</button>
+                </div>
+              </div>
+              <div class="evscroll">
+                <table class="evtable">
+                  <thead><tr><th>Key</th><th>Action</th><th>Delay(ms)</th></tr></thead>
+                  <tbody id="macro-events"></tbody>
+                </table>
+              </div>
+              <div class="dim" id="macro-hint">Select a macro or click New to start.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-lighting" class="page">
+        <div class="split">
+          <aside class="leftcol">
+            <div class="lbl">Lighting Mode</div>
+            <div id="effect-list" class="list"></div>
+          </aside>
+          <div class="center">
+            <div class="kb-stage" id="kbd-light"></div>
+            <div class="ctrlrow">
+              <div class="ctrlcol">
+                <div class="lbl">Lighting Brightness</div>
+                <div class="sliderline"><input type="range" id="light-bright" min="0" max="5" value="5"><output id="light-bright-v">5</output></div>
+                <div class="lbl" style="margin-top:10px">Lighting Speed</div>
+                <div class="sliderline"><input type="range" id="light-speed" min="0" max="5" value="3"><output id="light-speed-v">3</output></div>
+                <div class="lbl" style="margin-top:10px">Lighting Direction</div>
+                <div class="row">
+                  <button id="light-dir-left">◀</button>
+                  <button id="light-dir-right">▶</button>
+                  <span class="dim" id="light-dir-v">0</span>
+                </div>
+                <div class="row" style="margin-top:10px">
+                  <span class="colorprev" id="light-swatch"></span>
+                  <label class="checkrow"><input type="checkbox" id="light-colorful"> Colorful</label>
+                  <button id="light-apply" class="primary">Apply</button>
+                </div>
+              </div>
+              <div class="ctrlcol">
+                <div class="lbl">Palette</div>
+                <div id="cp-light"></div>
+              </div>
+            </div>
+            <div class="bottombar"><span class="msg" id="light-msg"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-tft" class="page">
+        <div class="tft-layout">
+          <div class="tft-left">
+            <div class="lbl">LED screen preview:</div>
+            <div class="previewbox active">
+              <canvas id="tft-preview" width="160" height="96"></canvas>
+              <div class="framecount" id="tft-count">Frames: 1</div>
+            </div>
+            <button class="addframe" id="tft-add"><span>+</span><span>New frame</span></button>
+            <div class="row" style="gap:6px">
+              <button id="tft-import-btn" style="flex:1">Import</button>
+              <button id="tft-del" style="flex:1">Delete</button>
+              <input type="file" id="tft-file" hidden accept="image/*,.gif,.json,application/json">
+            </div>
+          </div>
+          <div class="tft-center">
+            <div class="tft-tabs">
+              <div class="lbl" style="margin:0">Image preview:</div>
+              <label class="checkrow"><input type="checkbox" id="tft-grid"> Grid</label>
+              <button class="tabbtn active" id="tft-edit-tab">Editing</button>
+              <button class="tabbtn" id="tft-preview-tab">Preview</button>
+              <span class="dim" id="tft-size"></span>
+            </div>
+            <div class="tft-viewport">
+              <canvas id="tft-canvas" width="160" height="96"></canvas>
+              <div class="grid-overlay" id="tft-grid-overlay"></div>
+            </div>
+            <div class="tft-tools">
+              <select id="tft-tool">
+                <option value="brush">Brush</option>
+                <option value="eraser">Eraser</option>
+                <option value="fill">Fill</option>
+                <option value="text">Text</option>
+              </select>
+              <input type="text" id="tft-text" placeholder="Text inp...">
+              <label class="dim">Font size <input type="number" id="tft-fontsize" min="6" max="48" value="16" style="width:54px"></label>
+              <button id="tft-clear">Clear</button>
+              <button id="tft-copy">Copy frame</button>
+              <button id="tft-undo" title="Undo">↶</button>
+              <button id="tft-redo" title="Redo">↷</button>
+              <label class="dim">Brush <input type="number" id="tft-brush" min="1" max="12" value="2" style="width:50px"></label>
+            </div>
+            <div class="tft-strip" id="tft-strip"></div>
+            <div class="row" style="justify-content:space-between">
+              <span class="dim">Edit frames frame-by-frame. Delays are milliseconds per frame.</span>
+              <span class="msg" id="tft-msg"></span>
+            </div>
+          </div>
+          <div class="tft-right">
+            <div class="lbl">Color settings:</div>
+            <div id="cp-tft"></div>
+            <button class="sidebtn" id="tft-sync">Time Sync</button>
+            <button class="sidebtn" id="tft-saveproj">Save Project</button>
+            <button class="sidebtn" id="tft-export">Export GIF</button>
+            <button class="sidebtn primary" id="tft-upload">Upload to keyboard</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-userlight" class="page">
+        <div class="split">
+          <aside class="leftcol">
+            <div class="toolrow">
+              <button class="toolbtn" id="ul-new" title="New light">+</button>
+              <button class="toolbtn" id="ul-copy" title="Copy light">⧉</button>
+              <button class="toolbtn" id="ul-rename" title="Rename light">✎</button>
+              <button class="toolbtn" id="ul-delete" title="Delete light">✕</button>
+              <button class="toolbtn" id="ul-import" title="Import light">⇩</button>
+              <button class="toolbtn" id="ul-export" title="Export light">⇧</button>
+            </div>
+            <div id="ul-list" class="list"></div>
+            <input type="file" id="ul-file" hidden accept=".json,application/json">
+          </aside>
+          <div class="center">
+            <div class="row" style="justify-content:center;gap:36px;margin-bottom:4px">
+              <label class="checkrow"><input type="checkbox" id="ul-selall"> Select All</label>
+              <label class="checkrow"><input type="checkbox" id="ul-selnum"> Numeric</label>
+              <label class="checkrow"><input type="checkbox" id="ul-selwasd"> WASD</label>
+            </div>
+            <div class="kb-stage" id="kbd-user"></div>
+            <div class="ctrlrow">
+              <div class="ctrlcol">
+                <div class="lbl">Palette</div>
+                <div id="cp-user"></div>
+                <div class="row" style="margin-top:10px">
+                  <button id="ul-fill" class="primary">Fill Selected</button>
+                  <button id="ul-clear">Clear</button>
+                  <button id="ul-apply" class="primary">Upload</button>
+                </div>
+                <div class="msg" id="ul-msg"></div>
+              </div>
+              <div class="ctrlcol" style="max-width:260px">
+                <div class="dim">Click or drag keys to paint them with the current color. Use Select All, Numeric, or WASD then Fill Selected.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-realtime" class="page">
+        <div class="split">
+          <aside class="leftcol">
+            <div class="toolrow">
+              <button class="toolbtn" id="rt-new" title="New preset">+</button>
+              <button class="toolbtn" id="rt-copy" title="Copy preset">⧉</button>
+              <button class="toolbtn" id="rt-rename" title="Rename preset">✎</button>
+              <button class="toolbtn" id="rt-delete" title="Delete preset">✕</button>
+            </div>
+            <div id="rt-list" class="list" style="max-height:120px;margin-bottom:14px"></div>
+            <div class="lbl">Lighting Mode</div>
+            <div id="rt-modes" class="list"></div>
+          </aside>
+          <div class="center">
+            <div class="row" style="justify-content:center;gap:36px;margin-bottom:4px">
+              <label class="checkrow"><input type="checkbox" id="rt-selall"> Select All</label>
+              <label class="checkrow"><input type="checkbox" id="rt-selnum"> Numeric</label>
+              <label class="checkrow"><input type="checkbox" id="rt-selwasd"> WASD</label>
+            </div>
+            <div class="kb-stage" id="kbd-rt"></div>
+            <div class="ctrlrow">
+              <div class="ctrlcol">
+                <div class="lbl">Palette</div>
+                <div id="cp-rt"></div>
+                <div class="row" style="margin-top:10px">
+                  <button id="rt-fill">Fill Selected</button>
+                  <button id="rt-clear">Clear</button>
+                  <button id="rt-apply" class="primary">Apply</button>
+                </div>
+                <div class="msg" id="rt-msg"></div>
+                <div class="unsupported-note">Real-time modes are mapped onto the closest standard firmware lighting effects. Per-key colors are sent when Static On is selected with painted keys.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-music" class="page">
+        <div class="split">
+          <aside class="leftcol">
+            <div class="toolrow">
+              <button class="toolbtn" id="mu-new" title="New effect">+</button>
+              <button class="toolbtn" id="mu-copy" title="Copy effect">⧉</button>
+              <button class="toolbtn" id="mu-rename" title="Rename effect">✎</button>
+              <button class="toolbtn" id="mu-delete" title="Delete effect">✕</button>
+              <button class="toolbtn" id="mu-import" title="Import effect">⇩</button>
+              <button class="toolbtn" id="mu-export" title="Export effect">⇧</button>
+            </div>
+            <div id="mu-list" class="list"></div>
+            <input type="file" id="mu-file" hidden accept=".json,application/json">
+          </aside>
+          <div class="center">
+            <div class="kb-stage" id="kbd-music"></div>
+            <div class="music-controls">
+              <div>
+                <div class="lbl">Rhythm</div>
+                <select id="mu-rhythm"></select>
+                <div class="lbl" style="margin-top:12px">Amplitude</div>
+                <div class="sliderline"><input type="range" id="mu-amp" min="0" max="100" value="50"><output id="mu-amp-v">50%</output></div>
+              </div>
+              <div>
+                <div class="lbl">Background Mode</div>
+                <select id="mu-bg"></select>
+                <div class="lbl" style="margin-top:12px">Background Brightness</div>
+                <div class="sliderline"><input type="range" id="mu-bgb" min="0" max="100" value="100"><output id="mu-bgb-v">100%</output></div>
+              </div>
+            </div>
+            <div class="row" style="margin-top:14px">
+              <button id="mu-save" class="primary">Save</button>
+              <button id="mu-apply">Apply Fallback Lighting</button>
+              <span class="msg" id="mu-msg"></span>
+            </div>
+            <div class="unsupported-note">Audio-reactive Music Rhythm requires Windows audio capture and is not available on Linux. Presets are stored locally; Apply Fallback maps the chosen rhythm to a standard lighting effect without audio sync.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-settings" class="page">
+        <div class="settings-grid">
+          <div class="settings-form">
+            <div class="lbl">Language</div>
+            <select id="st-lang"><option value="en">English</option></select>
+            <label class="checkrow"><input type="checkbox" id="st-autostart"> Automatic Start</label>
+            <div class="lbl" style="margin-top:6px">Key Response Time</div>
+            <div class="dim">Debounce levels: 1 Level (fastest) to 5 Level (most stable).</div>
+            <select id="st-debounce">
+              <option value="1">1 Level</option>
+              <option value="2">2 Level</option>
+              <option value="3">3 Level</option>
+              <option value="4">4 Level</option>
+              <option value="5">5 Level</option>
+            </select>
+            <div class="lbl" style="margin-top:6px">Sleep Time</div>
+            <select id="st-sleep">
+              <option value="0">No Sleep</option>
+              <option value="1">1 min</option>
+              <option value="2">5 min</option>
+              <option value="3">30 min</option>
+            </select>
+            <button class="sidebtn" disabled title="Firmware flashing deliberately omitted: wrong image can brick keyboard">Firmware Update</button>
+            <button class="sidebtn" id="st-reset">Reset Keyboard</button>
+            <button class="sidebtn" disabled title="Factory reset deliberately omitted: clears all data/remaps">Factory Reset</button>
+          </div>
+          <div class="settings-keys">
+            <div class="kb-stage" id="kbd-system" style="width:100%"></div>
+            <div class="settings-checks">
+              <label class="checkrow"><input type="checkbox" id="st-nowin"> Disable Windows Key</label>
+              <label class="checkrow"><input type="checkbox" id="st-noaltf4"> Disable ALT + F4</label>
+              <label class="checkrow"><input type="checkbox" id="st-noalttab"> Disable ALT + TAB</label>
+              <div class="row">
+                <button id="st-apply" class="primary">Apply</button>
+                <button id="st-clock">Sync Clock</button>
+                <span class="msg" id="st-msg"></span>
+              </div>
+              <div class="unsupported-note">Firmware Update and Factory Reset are omitted to avoid bricking / clearing data. Reset Keyboard clears remapped keys only and leaves lighting/macros untouched.</div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
-    <div class="keyswrap"><div class="kbd" id="kbd"></div></div>
-    <div class="swatches" id="swatches" style="margin-top:8px"></div>
-    <div class="msg" id="pkmsg"></div>
-  </section>
-
-  <section id="sec-keys">
-    <h2>Key mapping</h2>
-    <label>Layer <select id="layer"><option value="base">Base</option><option value="fn">Fn</option></select></label>
-    <div class="msg" id="kmmap" style="margin-bottom:6px">Click a key on the layout to remap it.</div>
-    <div class="row"><button id="km-reset">Reset both layers</button></div>
-    <div class="msg" id="kmmsg"></div>
-  </section>
-
-  <section id="sec-settings">
-    <h2>Settings</h2>
-    <label style="justify-content:flex-start;gap:8px"><input type="checkbox" id="s-alttab"> Disable Alt+Tab</label>
-    <label style="justify-content:flex-start;gap:8px"><input type="checkbox" id="s-altf4"> Disable Alt+F4</label>
-    <label style="justify-content:flex-start;gap:8px"><input type="checkbox" id="s-win"> Disable Win key</label>
-    <label>Sleep <select id="s-sleep"><option value="0">Never</option><option value="1">1 min</option><option value="2">5 min</option><option value="3">30 min</option></select></label>
-    <label>Response <input type="range" id="s-deb" min="1" max="5" value="1"><span id="s-debv">1</span></label>
-    <div class="row"><button class="primary" id="s-apply">Apply</button><button id="clock">Sync clock</button></div>
-    <div class="msg" id="s-msg"></div>
-  </section>
-
-  <section id="sec-screen">
-    <h2>LCD screen</h2>
-    <label style="justify-content:flex-start;gap:8px"><input type="file" id="scr-file" accept="image/*,.gif"></label>
-    <label>Fit <select id="scr-fit"><option value="contain">Contain</option><option value="cover">Cover</option><option value="stretch">Stretch</option></select></label>
-    <label>Slot <input type="number" id="scr-slot" min="1" max="16" value="1"></label>
-    <div class="row"><button class="primary" id="scr-up">Upload</button></div>
-    <div class="msg" id="scr-msg"></div>
-  </section>
-</main>
-
-<div class="kmpop" id="kmpop">
-  <div class="box">
-    <h3 id="km-title">Remap key</h3>
-    <div class="sub" id="km-sub"></div>
-    <label>Action <select id="km-type">
-      <option value="default">Default</option>
-      <option value="key">Key</option>
-      <option value="combo">Combo</option>
-      <option value="media">Media</option>
-      <option value="consumer">Consumer</option>
-      <option value="mouse">Mouse button</option>
-      <option value="wheel">Wheel</option>
-      <option value="shortcut">Shortcut</option>
-      <option value="macro">Macro</option>
-      <option value="disabled">Disabled</option>
-      <option value="raw">Raw hex</option>
-    </select></label>
-    <input type="text" id="km-val" placeholder="e.g. ctrl+c" style="width:100%;margin:8px 0">
-    <div class="row" style="justify-content:flex-end"><button id="km-cancel">Cancel</button><button class="primary" id="km-ok">Set</button></div>
-    <div class="msg" id="km-err"></div>
   </div>
 </div>
 
+<div class="modal" id="remap-modal">
+  <div class="modalbox">
+    <h3 id="rm-title">Remap key</h3>
+    <div class="sub" id="rm-sub"></div>
+    <div class="field"><label>Action type</label>
+      <select id="rm-cat">
+        <option value="default">Default Key</option>
+        <option value="disabled">Disable Key</option>
+        <option value="key">Key / Combo</option>
+        <option value="mouse">Mouse Function</option>
+        <option value="wheel">Mouse Wheel</option>
+        <option value="media">Multimedia</option>
+        <option value="consumer">Consumer Key</option>
+        <option value="shortcut">Windows Shortcut</option>
+        <option value="macro">Macro</option>
+        <option value="text">Send Text (creates macro)</option>
+        <option value="vendor">Custom Function (vendor)</option>
+        <option value="multi">Multi-Key</option>
+        <option value="raw">Raw hex</option>
+        <option value="host" disabled>Open Program / Website (not supported)</option>
+      </select>
+    </div>
+    <div class="field" data-cat="key">
+      <label>Key</label><select id="rm-key"></select>
+      <div class="row" style="margin-top:8px">
+        <label class="checkrow"><input type="checkbox" class="rm-mod" value="1"> Ctrl</label>
+        <label class="checkrow"><input type="checkbox" class="rm-mod" value="2"> Shift</label>
+        <label class="checkrow"><input type="checkbox" class="rm-mod" value="4"> Alt</label>
+        <label class="checkrow"><input type="checkbox" class="rm-mod" value="8"> Win</label>
+      </div>
+    </div>
+    <div class="field" data-cat="mouse"><label>Mouse button</label><select id="rm-mouse"></select></div>
+    <div class="field" data-cat="wheel"><label>Wheel direction</label><select id="rm-wheel"><option value="up">Up</option><option value="down">Down</option></select></div>
+    <div class="field" data-cat="media"><label>Multimedia key</label><select id="rm-media"></select></div>
+    <div class="field" data-cat="consumer"><label>Consumer key</label><select id="rm-consumer"></select></div>
+    <div class="field" data-cat="shortcut"><label>Shortcut</label><select id="rm-shortcut"></select></div>
+    <div class="field" data-cat="macro"><label>Macro</label><select id="rm-macro"></select></div>
+    <div class="field" data-cat="text"><label>Text to send</label><input type="text" id="rm-text" placeholder="Hello world"></div>
+    <div class="field" data-cat="vendor"><label>Vendor custom function value (0-255)</label><input type="number" id="rm-vendor" min="0" max="255" value="0"></div>
+    <div class="field" data-cat="multi"><label>Three keys for multi-key action</label>
+      <div class="row"><select id="rm-m1"></select><select id="rm-m2"></select><select id="rm-m3"></select></div>
+    </div>
+    <div class="field" data-cat="raw"><label>Raw action (8 hex digits)</label><input type="text" id="rm-raw" placeholder="02000600"></div>
+    <div class="dim" id="rm-hint"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button id="rm-cancel">Cancel</button><button class="primary" id="rm-ok">Set</button>
+    </div>
+    <div class="msg" id="rm-err"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 <script>
 const $ = id => document.getElementById(id);
-let LAYOUT = null, paint = {}, selected = 0, targetKey = 0;
-const hex = rgb => '#' + rgb.map(v => v.toString(16).padStart(2,'0')).join('');
-const unhex = s => [1,3,5].map(i => parseInt(s.slice(i,i+2),16));
-async function api(path, opts) {
-  const r = await fetch(path, opts);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || r.statusText);
-  return j;
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const clone = o => JSON.parse(JSON.stringify(o));
+const rgbHex = rgb => rgb.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+const hexRgb = h => {
+  h = String(h || '').replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) || 0);
+};
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EMPTY_ACTION = [0, 0, 0, 0];
+
+const PAGE_TITLES = {
+  config: 'My Exclusive Config', macro: 'Macro Manager', lighting: 'Lighting Mode',
+  tft: 'TFT Screen', userlight: 'User Lighting', realtime: 'Real-time Lighting',
+  music: 'Music Rhythm', settings: 'System Settings',
+};
+
+const S = {
+  status: null, layout: null, keyUsages: [], mediaUsages: [], consumerUsages: [],
+  shortcuts: {}, mouseButtons: {}, realtimeModes: [], musicRhythms: [], musicBackgrounds: [],
+  keymap: { base: null, fn: null }, layer: 'base',
+  profiles: [], profile: 0,
+  macros: [], activeMacro: 0, selEvent: -1,
+  light: { mode: 11, color: 'ffff00', colorful: 0, brightness: 5, speed: 5, direction: 0 },
+  userLights: [], activeUL: 0, ulColors: {}, ulSelected: new Set(), ulColor: '#ff0000',
+  realtime: [], activeRT: 0, rtColors: {}, rtSelected: new Set(), rtColor: '#ff0000', rtMode: 0,
+  music: [], activeMU: 0,
+  settings: {}, prefs: {},
+  kbd: {}, colorPickers: {},
+  tft: {
+    frames: [], delays: [], cur: 0, tool: 'brush', color: '#ff7f00', brush: 2, fontSize: 16,
+    grid: false, undo: [], redo: [], playing: false, timer: null, drag: null, playing_raf: null,
+  },
+  rec: { active: false, mode: 'interval', defaultMs: 10, last: 0, keysDown: new Set() },
+  pressing: false,
+};
+
+function toast(text, cls = '') {
+  const t = $('toast');
+  t.textContent = text;
+  t.className = 'toast show ' + cls;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = 'toast ' + cls; }, 2600);
 }
-function msg(id, text, cls) { const e = $(id); e.textContent = text; e.className = 'msg ' + (cls||''); }
+function setMsg(id, text, cls = '') { const e = $(id); if (e) { e.textContent = text; e.className = 'msg ' + cls; } }
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const ct = r.headers.get('content-type') || '';
+  if (ct.includes('application/json')) {
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    return j;
+  }
+  if (!r.ok) throw new Error(await r.text());
+  return r;
+}
+function apiJson(path, body, method = 'POST') {
+  return api(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+}
+function b64FromBytes(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function bytesFromB64(str) {
+  const bin = atob(str || '');
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function luminance(hex) {
+  const [r, g, b] = hexRgb(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+function paintKey(kb, idx, hex) {
+  const el = kb && kb.keys[idx];
+  if (!el) return;
+  el.classList.add('painted');
+  el.style.background = hex;
+  el.style.color = luminance(hex) > 0.55 ? '#111' : '#fff';
+}
+function clearKeyPaint(kb, idx) {
+  const el = kb && kb.keys[idx];
+  if (!el) return;
+  el.classList.remove('painted');
+  el.style.background = '';
+  el.style.color = '';
+}
+function resetKeyPaint(kb) {
+  if (!kb) return;
+  Object.values(kb.keys).forEach(el => {
+    el.classList.remove('painted', 'sel');
+    el.style.background = '';
+    el.style.color = '';
+    const badge = el.querySelector('.kbadge');
+    if (badge) badge.textContent = '';
+  });
+}
+
+function buildKeyboard(container, opts = {}) {
+  container.innerHTML = '<div class="kb-frame"><div class="kb-board"></div></div>';
+  const board = container.querySelector('.kb-board');
+  const keys = {};
+  S.layout.keys.forEach(k => {
+    const [x, y, w, h] = k.rect;
+    const el = document.createElement('div');
+    el.className = 'key';
+    el.dataset.idx = k.index;
+    el.style.left = (x / 800 * 100) + '%';
+    el.style.top = (y / 300 * 100) + '%';
+    el.style.width = (w / 800 * 100) + '%';
+    el.style.height = (h / 300 * 100) + '%';
+    el.innerHTML = `<div class="klbl">${escapeHtml(k.label)}</div><div class="kbadge"></div>`;
+    el.title = `${k.name} (index ${k.index})`;
+    el.addEventListener('pointerdown', ev => {
+      ev.preventDefault();
+      S.pressing = true;
+      if (opts.onDown) opts.onDown(k.index, ev, el);
+      if (opts.onClick && !opts.onDown) opts.onClick(k.index, ev, el);
+    });
+    el.addEventListener('click', ev => {
+      if (opts.onClick && opts.onDown) opts.onClick(k.index, ev, el);
+    });
+    board.appendChild(el);
+    keys[k.index] = el;
+  });
+  if (opts.onPaint) {
+    board.addEventListener('pointermove', ev => {
+      if (!S.pressing) return;
+      const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+      const keyEl = hit && hit.closest ? hit.closest('.key') : null;
+      if (!keyEl || !board.contains(keyEl)) return;
+      opts.onPaint(+keyEl.dataset.idx, ev, keyEl);
+    });
+  }
+  return { container, board, keys };
+}
+window.addEventListener('pointerup', () => { S.pressing = false; });
+
+function nav(page) {
+  $$('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  $('pagetitle').textContent = PAGE_TITLES[page] || 'AJAZZ AK870';
+  if (page === 'tft') initTft();
+}
 
 async function refreshBattery() {
   const el = $('batt');
@@ -153,244 +810,1726 @@ async function refreshBattery() {
   } catch (e) { el.hidden = true; }
 }
 
-async function init() {
-  const desktopMode = new URLSearchParams(location.search).has('desktop');
-  if (desktopMode) $('quit').style.display = 'none';
-  try {
-    const st = await api('/api/status');
-    LAYOUT = st.layout;
-    $('dot').classList.toggle('on', st.connected);
-    $('devname').textContent = st.connected
-      ? (st.name || '') + (st.transport === '2.4g' ? ' (2.4 GHz)' : '')
-      : 'not connected — use wired USB';
-    const sel = $('effect');
-    st.effects.forEach(e => { const o = document.createElement('option'); o.value = e.value; o.textContent = e.name; sel.appendChild(o); });
-    const L = st.state.light;
-    sel.value = L.mode; $('color').value = '#' + L.color;
-    $('bright').value = L.brightness; $('brightv').textContent = L.brightness;
-    $('speed').value = L.speed; $('speedv').textContent = L.speed;
-    $('dir').value = L.direction; $('dirv').textContent = L.direction;
-    $('colorful').checked = !!L.colorful;
-    const S = st.state.settings;
-    $('s-alttab').checked = !!S.no_alttab; $('s-altf4').checked = !!S.no_altf4;
-    $('s-win').checked = !!S.no_win; $('s-sleep').value = S.sleep;
-    $('s-deb').value = S.debounce; $('s-debv').textContent = S.debounce;
-    buildKeyboard();
-    // Note: we intentionally do not fetch /api/perkey on load: it opens the
-    // device and takes ~1s, and the read is not reliable while idle.
-  } catch (e) {
-    msg('devname', 'status error: ' + e.message, 'err');
+/* ---------- Color picker (HSV wheel + RGB sliders + swatches) ---------- */
+function hsvToRgb(h, s, v) {
+  h = ((h % 360) + 360) % 360 / 60;
+  const c = v * s, x = c * (1 - Math.abs(h % 2 - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 1) [r, g, b] = [c, x, 0];
+  else if (h < 2) [r, g, b] = [x, c, 0];
+  else if (h < 3) [r, g, b] = [0, c, x];
+  else if (h < 4) [r, g, b] = [0, x, c];
+  else if (h < 5) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+}
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
   }
-  refreshBattery();
-  setInterval(refreshBattery, 30000);
-  $('bright').oninput = e => $('brightv').textContent = e.target.value;
-  $('speed').oninput = e => $('speedv').textContent = e.target.value;
-  $('dir').oninput = e => $('dirv').textContent = e.target.value;
-  $('s-deb').oninput = e => $('s-debv').textContent = e.target.value;
-  $('apply-light').onclick = applyLight;
-  $('pk-apply').onclick = applyPerKey;
-  $('pk-floor').onclick = paintSelected;
-  $('pk-clear').onclick = () => { paint = {}; renderPaint(); };
-  $('s-apply').onclick = applySettings;
-  $('clock').onclick = async () => {
-    try { await api('/api/clock', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{"slot":1}'});
-      msg('s-msg','Clock synced.','ok'); } catch (e) { msg('s-msg', e.message, 'err'); }
-  };
-  $('km-reset').onclick = async () => {
-    if (!confirm('Reset both keymap layers to factory defaults?')) return;
-    try { await api('/api/keymap/reset', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
-      msg('kmmsg','Keymaps reset.','ok'); } catch (e) { msg('kmmsg', e.message, 'err'); }
-  };
-  $('scr-up').onclick = uploadScreen;
-  $('quit').onclick = async () => {
-    if (!confirm('Stop the AK870 control panel?')) return;
-    try { await api('/api/quit', {method:'POST'}); } catch (e) {}
-    document.body.innerHTML = '<p style="padding:24px;color:#8b93a7">Server stopped. You can close this tab.</p>';
-  };
-  $('km-cancel').onclick = () => $('kmpop').classList.remove('open');
-  $('km-ok').onclick = commitRemap;
+  return [h, mx ? d / mx : 0, mx];
 }
+const SWATCHES = ['#ff0000', '#ff8000', '#ffff00', '#00ff00', '#0000ff', '#00ffff', '#ff00ff', '#ffffff', '#000000'];
 
-function buildKeyboard() {
-  const kb = $('kbd');
-  const maxR = Math.max(...LAYOUT.keys.map(k => k.rect[1] + k.rect[3]));
-  const maxC = Math.max(...LAYOUT.keys.map(k => k.rect[0] + k.rect[2]));
-  const u = Math.min(2.2, 760 / maxC);
-  kb.style.gridTemplateColumns = `repeat(${Math.ceil(maxC)}, ${u}px)`;
-  kb.style.gridTemplateRows = `repeat(${Math.ceil(maxR)}, ${u}px)`;
-  LAYOUT.keys.slice().sort((a,b) => a.rect[1]-b.rect[1] || a.rect[0]-b.rect[0]).forEach(k => {
-    const el = document.createElement('div');
-    el.className = 'key';
-    el.style.gridArea = `${Math.round(k.rect[1])} / ${Math.round(k.rect[0])} / span ${Math.round(k.rect[3])} / span ${Math.round(k.rect[2])}`;
-    el.innerHTML = `<div class="sw"></div><div class="lbl">${k.label}</div>`;
-    el.title = `${k.name} (index ${k.index})`;
-    el.onclick = () => selectKey(k.index);
-    el.ondblclick = () => openRemap(k.index);
-    el.dataset.idx = k.index;
-    kb.appendChild(el);
-    k._el = el;
-  });
-  renderPaint();
-  document.querySelectorAll('.key').forEach(el => {
-    el.oncontextmenu = ev => { ev.preventDefault(); openRemap(+el.dataset.idx); };
-  });
-}
-
-function keyEl(idx) { return document.querySelector(`.key[data-idx="${idx}"]`); }
-function selectKey(idx) {
-  selected = idx;
-  document.querySelectorAll('.key.sel').forEach(e => e.classList.remove('sel'));
-  const el = keyEl(idx); if (el) el.classList.add('sel');
-}
-function paintSelected() {
-  if (!selected) return;
-  paint[selected] = unhex($('pk-color').value);
-  renderPaint();
-}
-function renderPaint() {
-  document.querySelectorAll('.key').forEach(el => {
-    const idx = +el.dataset.idx, c = paint[idx];
-    el.classList.toggle('painted', !!c);
-    el.querySelector('.sw').style.background = c ? hex(c) : 'transparent';
-  });
-  const row = $('swatches');
-  row.innerHTML = '';
-  Object.keys(paint).slice(0, 40).forEach(idx => {
+function makeColorPicker(root, initialHex, onChange) {
+  root.innerHTML = `
+    <div class="cp">
+      <div class="wheelwrap">
+        <canvas width="150" height="150"></canvas>
+        <div class="wheelmark"></div>
+      </div>
+      <div class="cp-right">
+        <div class="rgbrow"><span>R</span><input type="range" class="cp-r" min="0" max="255"><input type="number" class="cp-rn" min="0" max="255"></div>
+        <div class="rgbrow"><span>G</span><input type="range" class="cp-g" min="0" max="255"><input type="number" class="cp-gn" min="0" max="255"></div>
+        <div class="rgbrow"><span>B</span><input type="range" class="cp-b" min="0" max="255"><input type="number" class="cp-bn" min="0" max="255"></div>
+        <div class="swatches"></div>
+      </div>
+    </div>`;
+  const canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const mark = root.querySelector('.wheelmark');
+  const sw = root.querySelector('.swatches');
+  SWATCHES.forEach(c => {
     const b = document.createElement('button');
-    b.textContent = (LAYOUT.keys.find(k => k.index == idx)||{}).label || idx;
-    b.style.borderLeft = '4px solid ' + hex(paint[idx]);
-    b.onclick = () => { delete paint[idx]; renderPaint(); };
-    row.appendChild(b);
+    b.style.background = c;
+    b.title = c;
+    b.onclick = () => set(c, true);
+    sw.appendChild(b);
+  });
+  const R = 72, cx = 75, cy = 75;
+  function drawWheel() {
+    const img = ctx.createImageData(150, 150);
+    for (let y = 0; y < 150; y++) {
+      for (let x = 0; x < 150; x++) {
+        const dx = x - cx, dy = y - cy, dist = Math.hypot(dx, dy);
+        const i = (y * 150 + x) * 4;
+        if (dist > R) { img.data[i + 3] = 0; continue; }
+        const h = Math.atan2(dy, dx) * 180 / Math.PI + 360;
+        const [r, g, b] = hsvToRgb(h, Math.min(1, dist / R), 1);
+        img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  drawWheel();
+  let current = initialHex.startsWith('#') ? initialHex : '#' + initialHex;
+  let silent = false;
+  function set(hex, emit = false) {
+    const [r, g, b] = hexRgb(hex);
+    current = '#' + rgbHex([r, g, b]);
+    silent = true;
+    root.querySelector('.cp-r').value = r; root.querySelector('.cp-rn').value = r;
+    root.querySelector('.cp-g').value = g; root.querySelector('.cp-gn').value = g;
+    root.querySelector('.cp-b').value = b; root.querySelector('.cp-bn').value = b;
+    const [h, s, v] = rgbToHsv(r, g, b);
+    mark.style.left = (75 + Math.cos(h * Math.PI / 180) * s * R) + 'px';
+    mark.style.top = (75 + Math.sin(h * Math.PI / 180) * s * R) + 'px';
+    mark.style.opacity = v < 0.08 ? 0.25 : 1;
+    silent = false;
+    if (emit && onChange) onChange(current);
+  }
+  function fromSliders() {
+    if (silent) return;
+    const r = +root.querySelector('.cp-r').value, g = +root.querySelector('.cp-g').value, b = +root.querySelector('.cp-b').value;
+    set('#' + rgbHex([r, g, b]), true);
+  }
+  ['cp-r', 'cp-g', 'cp-b'].forEach(cls => {
+    const range = root.querySelector('.' + cls);
+    const num = root.querySelector('.' + cls + 'n');
+    range.addEventListener('input', () => { num.value = range.value; fromSliders(); });
+    num.addEventListener('input', () => { range.value = clamp(+num.value || 0, 0, 255); fromSliders(); });
+  });
+  function wheelPick(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) / rect.width * 150;
+    const y = (ev.clientY - rect.top) / rect.height * 150;
+    const dx = x - cx, dy = y - cy, dist = Math.hypot(dx, dy);
+    if (dist > R) return;
+    const h = Math.atan2(dy, dx) * 180 / Math.PI + 360;
+    const [r, g, b] = hsvToRgb(h, Math.min(1, dist / R), 1);
+    set('#' + rgbHex([r, g, b]), true);
+  }
+  let wheelDown = false;
+  canvas.addEventListener('pointerdown', ev => { wheelDown = true; canvas.setPointerCapture(ev.pointerId); wheelPick(ev); });
+  canvas.addEventListener('pointermove', ev => { if (wheelDown) wheelPick(ev); });
+  canvas.addEventListener('pointerup', () => { wheelDown = false; });
+  set(current, false);
+  return {
+    get() { return current; },
+    set(hex) { set(hex, false); },
+  };
+}
+
+/* ---------- Action encode/decode ---------- */
+function usageName(u) {
+  for (const [name, usage] of Object.entries(S.status.key_usages || {})) {
+    if ((usage & 0xFF) === (u & 0xFF)) return name;
+  }
+  return '0x' + (u & 0xFF).toString(16).padStart(2, '0');
+}
+function mediaName(u) {
+  for (const [name, usage] of Object.entries(S.status.media_usages || {})) {
+    if (usage === u) return name;
+  }
+  for (const [name, usage] of Object.entries(S.status.consumer_usages || {})) {
+    if (usage === u) return name;
+  }
+  return '0x' + u.toString(16);
+}
+function decodeEntry(e) {
+  e = (e || [0, 0, 0, 0]).map(x => x & 0xFF);
+  if (!e[0] && !e[1] && !e[2] && !e[3]) return { type: 'default', text: '' };
+  if (e[0] === 5 && e[1] === 3) return { type: 'disabled', text: 'Disabled' };
+  if (e[0] === 5 && e[1] === 2) return { type: 'vendor', text: 'Vendor #' + e[2] };
+  if (e[0] === 6) {
+    const m = S.macros.find(x => x.slot === e[1]);
+    return { type: 'macro', text: 'Macro ' + (m ? m.name : e[1]) };
+  }
+  if (e[0] === 1 && e[1] === 1) {
+    const rev = Object.entries(S.mouseButtons || {}).find(([, v]) => v === e[2]);
+    return { type: 'mouse', text: 'Mouse ' + (rev ? rev[0] : e[2]) };
+  }
+  if (e[0] === 1 && e[1] === 3) return { type: 'wheel', text: 'Wheel ' + (e[2] === 1 ? 'up' : 'down') };
+  if (e[0] === 3) return { type: 'media', text: 'Media ' + mediaName(e[1] | (e[2] << 8)) };
+  if (e[0] === 7) {
+    const names = [e[1], e[2], e[3]].filter(Boolean).map(usageName);
+    return { type: 'multi', text: 'Multi ' + names.join('+') };
+  }
+  if (e[0] === 2) {
+    const mods = [];
+    if (e[1] & 1) mods.push('Ctrl');
+    if (e[1] & 2) mods.push('Shift');
+    if (e[1] & 4) mods.push('Alt');
+    if (e[1] & 8) mods.push('Win');
+    const k = usageName(e[2]);
+    return { type: 'key', text: (mods.length ? mods.join('+') + '+' : '') + k };
+  }
+  return { type: 'raw', text: 'Raw ' + e.map(x => x.toString(16).padStart(2, '0')).join(' ') };
+}
+
+function uniqueUsages(map) {
+  const out = [], seen = new Set();
+  for (const [name, usage] of Object.entries(map || {})) {
+    if (seen.has(usage)) continue;
+    seen.add(usage);
+    out.push({ name, usage });
+  }
+  return out;
+}
+
+function fillRemapSelects() {
+  const usages = uniqueUsages(S.status.key_usages).filter(u => u.usage !== 0);
+  const fill = (sel, items, keep = false) => {
+    if (!keep) sel.innerHTML = '';
+    items.forEach(([val, text]) => {
+      const o = document.createElement('option');
+      o.value = val; o.textContent = text; sel.appendChild(o);
+    });
+  };
+  fill($('rm-key'), usages.map(u => [u.usage, u.name + '  (0x' + u.usage.toString(16).padStart(2, '0') + ')']));
+  fill($('rm-mouse'), Object.entries(S.mouseButtons).map(([n, v]) => [v, n]));
+  fill($('rm-media'), Object.entries(S.status.media_usages || {}).filter((v, i, a) => a.findIndex(x => x[1] === v[1]) === i).map(([n, v]) => [v, n]));
+  fill($('rm-consumer'), Object.entries(S.status.consumer_usages || {}).map(([n, v]) => [v, n]));
+  fill($('rm-shortcut'), Object.keys(S.shortcuts).map(n => [n, n]));
+  const multiItems = [[0, '— none —']].concat(usages.map(u => [u.usage, u.name]));
+  fill($('rm-m1'), multiItems); fill($('rm-m2'), multiItems); fill($('rm-m3'), multiItems);
+  $('rm-m2').value = String(usages[0] ? usages[0].usage : 0);
+}
+function fillRemapMacros() {
+  const sel = $('rm-macro');
+  sel.innerHTML = '';
+  if (!S.macros.length) {
+    const o = document.createElement('option'); o.value = ''; o.textContent = '(no macros)'; sel.appendChild(o);
+    return;
+  }
+  S.macros.forEach(m => {
+    const o = document.createElement('option'); o.value = m.slot; o.textContent = `${m.slot}: ${m.name}`; sel.appendChild(o);
   });
 }
 
-async function applyLight() {
-  msg('lightmsg','Sending…');
+/* ---------- Exclusive config / keymap ---------- */
+function renderProfiles() {
+  const root = $('profile-list');
+  root.innerHTML = '';
+  S.profiles.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'listitem' + (i === S.profile ? ' active' : '');
+    el.innerHTML = `<span class="radio"></span><span>${escapeHtml(p.name)}</span>`;
+    el.onclick = () => activateProfile(i);
+    root.appendChild(el);
+  });
+}
+function syncProfileSnapshot() {
+  if (S.profiles[S.profile]) S.profiles[S.profile].keymap = clone(S.keymap);
+}
+async function saveProfiles() {
+  syncProfileSnapshot();
+  const r = await apiJson('/api/state', { profiles: clone(S.profiles) });
+  S.profiles = clone(r.state.profiles);
+  S.profile = r.state.profile;
+  S.keymap = clone(r.state.keymap);
+  renderProfiles();
+}
+async function activateProfile(idx) {
+  if (idx === S.profile) return;
   try {
-    await api('/api/lighting', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-      mode: +$('effect').value, color: $('color').value.slice(1),
-      brightness: +$('bright').value, speed: +$('speed').value,
-      direction: +$('dir').value, colorful: $('colorful').checked ? 1 : 0
-    })});
-    msg('lightmsg','Applied.','ok');
-  } catch (e) { msg('lightmsg', e.message, 'err'); }
+    syncProfileSnapshot();
+    const r = await apiJson('/api/profiles/activate', { index: idx });
+    S.profiles = clone(r.state.profiles);
+    S.profile = r.state.profile;
+    S.keymap = clone(r.state.keymap);
+    renderProfiles();
+    renderConfigKeys();
+    toast('Profile switched');
+  } catch (e) { toast(e.message, 'err'); }
+}
+function renderConfigKeys() {
+  const kb = S.kbd.config;
+  if (!kb) return;
+  resetKeyPaint(kb);
+  S.layout.keys.forEach(k => {
+    const e = S.keymap[S.layer] && S.keymap[S.layer][k.index];
+    if (e && (e[0] || e[1] || e[2] || e[3])) {
+      const badge = kb.keys[k.index].querySelector('.kbadge');
+      if (badge) badge.textContent = decodeEntry(e).text;
+    }
+  });
+  $('layer-base').classList.toggle('active', S.layer === 'base');
+  $('layer-fn').classList.toggle('active', S.layer === 'fn');
+}
+function renderFnMode() {
+  const toggle = S.prefs.fn_mode === 'toggle';
+  $('fn-momentary').classList.toggle('active', !toggle);
+  $('fn-toggle').classList.toggle('active', toggle);
+}
+async function setFnMode(mode) {
+  S.prefs.fn_mode = mode;
+  S.settings.fn_switch = mode === 'toggle' ? 1 : 0;
+  renderFnMode();
+  try { await apiJson('/api/state', { prefs: { fn_mode: mode } }); } catch (e) {}
+  try {
+    await apiJson('/api/settings', S.settings);
+    toast('Fn mode: ' + mode);
+  } catch (e) { toast('Fn mode saved locally; keyboard write failed: ' + e.message, 'err'); }
 }
 
-async function applyPerKey() {
-  if (!Object.keys(paint).length) { msg('pkmsg','Paint some keys first.', 'err'); return; }
-  msg('pkmsg','Uploading ' + Object.keys(paint).length + ' keys…');
+async function profileNew(copyMode = false) {
+  syncProfileSnapshot();
+  const n = S.profiles.length + 1;
+  const name = copyMode ? (S.profiles[S.profile].name + ' Copy') : (`My Exclusive Config ${n}`);
+  S.profiles.push({ name, keymap: clone(S.keymap) });
+  try {
+    await saveProfiles();
+    await activateProfile(S.profiles.length - 1);
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function profileDelete() {
+  if (S.profiles.length <= 1) { toast('At least one config is required', 'err'); return; }
+  const idx = S.profile;
+  if (!confirm(`Delete "${S.profiles[idx].name}"?`)) return;
+  syncProfileSnapshot();
+  S.profiles.splice(idx, 1);
+  const newIdx = clamp(idx, 0, S.profiles.length - 1);
+  try {
+    await apiJson('/api/state', { profiles: clone(S.profiles), profile: newIdx });
+    const ar = await apiJson('/api/profiles/activate', { index: newIdx });
+    S.profiles = clone(ar.state.profiles);
+    S.profile = ar.state.profile;
+    S.keymap = clone(ar.state.keymap);
+    renderProfiles(); renderConfigKeys();
+    toast('Config deleted');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function profileRename() {
+  const cur = S.profiles[S.profile];
+  const name = prompt('Config name:', cur.name);
+  if (!name || !name.trim()) return;
+  cur.name = name.trim().slice(0, 64);
+  try { await saveProfiles(); toast('Renamed'); } catch (e) { toast(e.message, 'err'); }
+}
+function downloadJson(name, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- Remap modal ---------- */
+let remapIdx = null;
+function updateRemapFields() {
+  const cat = $('rm-cat').value;
+  $$('#remap-modal [data-cat]').forEach(el => el.style.display = el.dataset.cat === cat ? '' : 'none');
+  const hints = {
+    default: 'Restores the key to its normal firmware function.',
+    disabled: 'Key does nothing.',
+    key: 'Send a key or modifier combo.',
+    mouse: 'Mouse button action.',
+    wheel: 'Mouse wheel up/down.',
+    media: 'Multimedia consumer key.',
+    consumer: 'Consumer/system key.',
+    shortcut: 'Preset Windows shortcut.',
+    macro: 'Play an uploaded macro slot.',
+    text: 'Creates a macro containing the text and binds it to this key.',
+    vendor: 'Vendor custom function value (0x05 0x02 value).',
+    multi: 'Vendor multi-key chord (0x07 a b c).',
+    raw: 'Raw 4-byte action entry.',
+  };
+  $('rm-hint').textContent = hints[cat] || '';
+}
+function openRemap(idx) {
+  remapIdx = idx;
+  const key = S.layout.keys.find(k => k.index === idx);
+  $('rm-title').textContent = 'Remap ' + (key ? key.label : 'key ' + idx);
+  $('rm-sub').textContent = (S.layer === 'base' ? 'Top Layer' : 'Fn Layer') + ' · key index ' + idx;
+  const cur = (S.keymap[S.layer][idx] || [0, 0, 0, 0]).map(x => x & 0xFF);
+  const d = decodeEntry(cur);
+  let cat = d.type;
+  if (!['default', 'disabled', 'vendor', 'macro', 'mouse', 'wheel', 'media', 'multi', 'key', 'raw'].includes(cat)) cat = 'raw';
+  $('rm-cat').value = cat;
+  $$('.rm-mod').forEach(c => c.checked = false);
+  if (cat === 'vendor') $('rm-vendor').value = cur[2];
+  if (cat === 'macro') { fillRemapMacros(); $('rm-macro').value = String(cur[1]); }
+  if (cat === 'mouse') $('rm-mouse').value = String(cur[2]);
+  if (cat === 'wheel') $('rm-wheel').value = cur[2] === 1 ? 'up' : 'down';
+  if (cat === 'media') {
+    const u = cur[1] | (cur[2] << 8);
+    const found = Object.entries(S.status.media_usages || {}).find(([, v]) => v === u);
+    if (found) $('rm-media').value = String(u);
+  }
+  if (cat === 'multi') {
+    $('rm-m1').value = String(cur[1]); $('rm-m2').value = String(cur[2]); $('rm-m3').value = String(cur[3]);
+  }
+  if (cat === 'key') {
+    const usage = cur[2];
+    $('rm-key').value = String(usage);
+    $$('.rm-mod').forEach(c => c.checked = !!((cur[1] & +c.value) && !(usage >= 0xE0 && usage <= 0xE7)));
+  }
+  if (cat === 'raw') $('rm-raw').value = cur.map(x => x.toString(16).padStart(2, '0')).join('');
+  updateRemapFields();
+  setMsg('rm-err', '');
+  $('remap-modal').classList.add('open');
+}
+async function commitRemap() {
+  const cat = $('rm-cat').value;
+  let entry = null;
+  try {
+    if (cat === 'default') entry = [0, 0, 0, 0];
+    else if (cat === 'disabled') entry = [5, 3, 0, 0];
+    else if (cat === 'key') {
+      const usage = +$('rm-key').value;
+      let mods = 0;
+      $$('.rm-mod').forEach(c => { if (c.checked) mods |= +c.value; });
+      if (usage >= 0xE0 && usage <= 0xE7 && !mods) mods = 1 << (usage - 0xE0);
+      entry = [2, mods & 255, usage & 255, 0];
+    } else if (cat === 'mouse') entry = [1, 1, +$('rm-mouse').value & 255, 0];
+    else if (cat === 'wheel') entry = [1, 3, $('rm-wheel').value === 'up' ? 1 : 255, 0];
+    else if (cat === 'media') {
+      const u = +$('rm-media').value;
+      entry = [3, u & 255, (u >> 8) & 255, 0];
+    }
+    else if (cat === 'consumer') {
+      const u = +$('rm-consumer').value;
+      entry = [3, u & 255, (u >> 8) & 255, 0];
+    } else if (cat === 'shortcut') {
+      const s = S.shortcuts[$('rm-shortcut').value];
+      if (!s) throw new Error('unknown shortcut');
+      entry = [2, s[0] & 255, s[1] & 255, 0];
+    } else if (cat === 'vendor') entry = [5, 2, clamp(+$('rm-vendor').value || 0, 0, 255), 0];
+    else if (cat === 'multi') entry = [7, +$('rm-m1').value & 255, +$('rm-m2').value & 255, +$('rm-m3').value & 255];
+    else if (cat === 'raw') {
+      const h = $('rm-raw').value.trim().replace(/^0x/i, '');
+      if (!/^[0-9a-fA-F]{8}$/.test(h)) throw new Error('raw action must be 8 hex digits');
+      entry = [0, 2, 4, 6].map(i => parseInt(h.slice(i, i + 2), 16));
+    } else if (cat === 'text') {
+      const text = $('rm-text').value;
+      if (!text) throw new Error('enter text first');
+      const used = new Set(S.macros.map(m => m.slot));
+      let slot = 0; while (used.has(slot) && slot < 100) slot++;
+      if (slot >= 100) throw new Error('no free macro slot');
+      const newMacro = { slot, name: 'Text: ' + text.slice(0, 20), repeat: 1, default_delay: 40,
+        events: [{ type: 'text', text }] };
+      const newList = S.macros.concat([newMacro]);
+      await apiJson('/api/macro', { macros: newList });
+      S.macros = newList;
+      renderMacroList(); renderMacroEditor();
+      entry = [6, slot, 1, 1];
+    } else if (cat === 'macro') {
+      const slot = +$('rm-macro').value;
+      const m = S.macros.find(x => x.slot === slot);
+      if (m === undefined) throw new Error('select a macro');
+      entry = [6, slot & 255, 1, clamp(m.repeat || 1, 1, 255)];
+    } else throw new Error('unsupported action');
+
+    await apiJson('/api/keymap', { layer: S.layer, entries: { [remapIdx]: entry } });
+    S.keymap[S.layer][remapIdx] = entry;
+    syncProfileSnapshot();
+    renderConfigKeys();
+    $('remap-modal').classList.remove('open');
+    toast('Action assigned');
+  } catch (e) {
+    setMsg('rm-err', e.message, 'err');
+  }
+}
+
+/* ---------- Lighting Mode ---------- */
+function mixHex(a, b, t) {
+  const A = hexRgb(a), B = hexRgb(b);
+  return rgbHex([0, 1, 2].map(i => A[i] * t + B[i] * (1 - t)));
+}
+function renderEffectList() {
+  const root = $('effect-list');
+  root.innerHTML = '';
+  const list = S.status.effects.filter(e => e.value !== 0).concat(S.status.effects.filter(e => e.value === 0));
+  list.forEach(e => {
+    const el = document.createElement('div');
+    el.className = 'listitem' + (e.value === S.light.mode ? ' active' : '');
+    el.innerHTML = `<span class="radio"></span><span>${escapeHtml(e.name)}</span>`;
+    el.onclick = () => {
+      S.light.mode = e.value;
+      renderEffectList();
+      updateLightPreview();
+    };
+    el.ondblclick = () => applyLighting();
+    root.appendChild(el);
+  });
+}
+function updateLightPreview() {
+  const kb = S.kbd.light;
+  if (!kb) return;
+  resetKeyPaint(kb);
+  if (+S.light.mode === 0) return;
+  const colorful = !!S.light.colorful;
+  S.layout.keys.forEach(k => {
+    let color = '#' + S.light.color;
+    if (colorful) {
+      const [r, g, b] = hsvToRgb((k.index * 37) % 360, 0.75, 1);
+      color = '#' + rgbHex([r, g, b]);
+    }
+    paintKey(kb, k.index, mixHex(color, '#bcbce0', 0.45));
+  });
+  $('light-swatch').style.background = '#' + S.light.color;
+}
+function syncLightControls() {
+  $('light-bright').value = S.light.brightness; $('light-bright-v').textContent = S.light.brightness;
+  $('light-speed').value = S.light.speed; $('light-speed-v').textContent = S.light.speed;
+  $('light-dir-v').textContent = S.light.direction;
+  $('light-colorful').checked = !!S.light.colorful;
+  $('light-swatch').style.background = '#' + S.light.color;
+  $('light-dir-left').style.borderColor = +S.light.direction === 0 ? 'var(--acc)' : '';
+  $('light-dir-right').style.borderColor = +S.light.direction === 1 ? 'var(--acc)' : '';
+}
+async function applyLighting() {
+  try {
+    await apiJson('/api/lighting', {
+      mode: +S.light.mode, color: S.light.color, colorful: S.light.colorful,
+      brightness: +S.light.brightness, speed: +S.light.speed, direction: +S.light.direction,
+    });
+    S.status.state.light = clone(S.light);
+    setMsg('light-msg', 'Lighting applied.', 'ok');
+    toast('Lighting applied');
+  } catch (e) { setMsg('light-msg', e.message, 'err'); toast(e.message, 'err'); }
+}
+
+/* ---------- User Lighting ---------- */
+function normalizeColorMap(map) {
+  const out = {};
+  Object.entries(map || {}).forEach(([k, v]) => {
+    out[k] = Array.isArray(v) ? '#' + rgbHex(v) : (String(v).startsWith('#') ? v : '#' + v);
+  });
+  return out;
+}
+function schemeToStateColors(map) {
+  const out = {};
+  Object.entries(map).forEach(([k, v]) => { out[String(k)] = hexRgb(v); });
+  return out;
+}
+function renderUlList() {
+  const root = $('ul-list');
+  root.innerHTML = '';
+  S.userLights.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'listitem' + (i === S.activeUL ? ' active' : '');
+    el.innerHTML = `<span class="radio"></span><span>${escapeHtml(s.name)}</span>`;
+    el.onclick = () => loadUlScheme(i);
+    root.appendChild(el);
+  });
+}
+function paintUlKeyboard() {
+  const kb = S.kbd.user;
+  if (!kb) return;
+  resetKeyPaint(kb);
+  Object.entries(S.ulColors).forEach(([idx, c]) => paintKey(kb, +idx, c));
+  S.ulSelected.forEach(idx => { if (kb.keys[idx]) kb.keys[idx].classList.add('sel'); });
+}
+function loadUlScheme(i) {
+  saveUlState().catch(() => {});
+  S.activeUL = clamp(i, 0, S.userLights.length - 1);
+  const sch = S.userLights[S.activeUL];
+  S.ulColors = normalizeColorMap(sch.colors);
+  S.ulSelected.clear();
+  $$('#page-userlight input[type=checkbox]').forEach(c => c.checked = false);
+  renderUlList();
+  paintUlKeyboard();
+}
+async function saveUlState() {
+  const list = clone(S.userLights);
+  if (list[S.activeUL]) {
+    list[S.activeUL].colors = schemeToStateColors(S.ulColors);
+    list[S.activeUL].brightness = 5;
+  }
+  S.userLights = list;
+  await apiJson('/api/state', { user_lights: clone(list) });
+}
+async function ulToolbar(action) {
+  if (action === 'new' || action === 'copy') {
+    await saveUlState().catch(() => {});
+    const n = S.userLights.length + 1;
+    const name = action === 'copy' ? S.userLights[S.activeUL].name + ' Copy' : 'Custom Light ' + n;
+    S.userLights.push({ name, colors: action === 'copy' ? schemeToStateColors(S.ulColors) : {}, brightness: 5 });
+    S.activeUL = S.userLights.length - 1;
+    S.ulColors = action === 'copy' ? clone(S.ulColors) : {};
+    renderUlList(); paintUlKeyboard();
+    await saveUlState().catch(e => toast(e.message, 'err'));
+  } else if (action === 'rename') {
+    const name = prompt('Lighting scheme name:', S.userLights[S.activeUL].name);
+    if (!name || !name.trim()) return;
+    S.userLights[S.activeUL].name = name.trim().slice(0, 64);
+    renderUlList(); await saveUlState().catch(e => toast(e.message, 'err'));
+  } else if (action === 'delete') {
+    if (S.userLights.length <= 1) { toast('At least one scheme is required', 'err'); return; }
+    if (!confirm(`Delete "${S.userLights[S.activeUL].name}"?`)) return;
+    S.userLights.splice(S.activeUL, 1);
+    S.activeUL = clamp(S.activeUL, 0, S.userLights.length - 1);
+    S.ulColors = normalizeColorMap(S.userLights[S.activeUL].colors);
+    renderUlList(); paintUlKeyboard();
+    await saveUlState().catch(e => toast(e.message, 'err'));
+  } else if (action === 'export') {
+    downloadJson('ak870-light-' + S.userLights[S.activeUL].name.replace(/\W+/g, '_') + '.json',
+      { name: S.userLights[S.activeUL].name, colors: schemeToStateColors(S.ulColors) });
+  }
+}
+function syncSelectionUI(kb, set) {
+  if (!kb) return;
+  S.layout.keys.forEach(k => kb.keys[k.index].classList.toggle('sel', set.has(k.index)));
+}
+function toggleGroup(prefix, which, checked) {
+  const set = prefix === 'ul' ? S.ulSelected : S.rtSelected;
+  const kb = S.kbd[prefix === 'ul' ? 'user' : 'rt'];
+  let idxs = [];
+  if (which === 'all') idxs = S.layout.keys.map(k => k.index);
+  else if (which === 'num') idxs = S.layout.keys.filter(k => /^[0-9]$/.test(k.label)).map(k => k.index);
+  else {
+    const want = new Set(['W', 'A', 'S', 'D']);
+    idxs = S.layout.keys.filter(k => want.has(k.label.toUpperCase())).map(k => k.index);
+  }
+  idxs.forEach(i => checked ? set.add(i) : set.delete(i));
+  syncSelectionUI(kb, set);
+}
+async function applyUserLighting() {
   try {
     const colors = {};
-    for (const [idx, rgb] of Object.entries(paint)) colors[idx] = rgb;
-    await api('/api/perkey', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-      colors, brightness: +$('bright').value
-    })});
-    msg('pkmsg','Uploaded.','ok');
-  } catch (e) { msg('pkmsg', e.message, 'err'); }
+    Object.entries(S.ulColors).forEach(([idx, c]) => { colors[idx] = c; });
+    await apiJson('/api/perkey', { colors, brightness: 5 });
+    await saveUlState().catch(() => {});
+    setMsg('ul-msg', `Uploaded ${Object.keys(colors).length} key colors.`, 'ok');
+    toast('User lighting uploaded');
+  } catch (e) { setMsg('ul-msg', e.message, 'err'); toast(e.message, 'err'); }
 }
 
-async function applySettings() {
-  msg('s-msg','Sending…');
-  try {
-    await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-      no_alttab: $('s-alttab').checked ? 1 : 0,
-      no_altf4: $('s-altf4').checked ? 1 : 0,
-      no_win: $('s-win').checked ? 1 : 0,
-      sleep: +$('s-sleep').value,
-      debounce: +$('s-deb').value
-    })});
-    msg('s-msg','Applied.','ok');
-  } catch (e) { msg('s-msg', e.message, 'err'); }
-}
-
-async function uploadScreen() {
-  const f = $('scr-file').files[0];
-  if (!f) { msg('scr-msg','Choose a file first.', 'err'); return; }
-  msg('scr-msg','Uploading (this can take a while)…');
-  try {
-    const q = new URLSearchParams({slot: $('scr-slot').value, fit: $('scr-fit').value, delay: '100'});
-    const j = await api('/api/screen?' + q, {method:'POST', body: f});
-    msg('scr-msg', `Uploaded ${j.frames} frame(s), ${j.chunks} chunk(s).`, 'ok');
-  } catch (e) { msg('scr-msg', e.message, 'err'); }
-}
-
-function openRemap(idx) {
-  targetKey = idx;
-  const k = LAYOUT.keys.find(x => x.index == idx) || {label: idx};
-  $('km-title').textContent = 'Remap ' + k.label;
-  $('km-sub').textContent = `Key index ${idx}, layer ${$('layer').value}`;
-  $('km-val').value = '';
-  $('km-err').textContent = '';
-  $('kmpop').classList.add('open');
-}
-
-function encodeAction(type, val) {
-  val = (val || '').trim();
-  switch (type) {
-    case 'default': return [0,0,0,0];
-    case 'disabled': return [0x05,0x03,0,0];
-    case 'key': return keyAction(val);
-    case 'combo': return comboAction(val);
-    case 'media': {
-      const map = {play:0xCD,playpause:0xCD,stop:0xB7,previous:0xB6,prev:0xB6,next:0xB5,volup:0xE9,voldown:0xEA,mute:0xE2};
-      const u = map[val.toLowerCase()]; if (u === undefined) throw new Error('unknown media key');
-      return [0x03,u,0,0];
-    }
-    case 'consumer': {
-      const map = {mycomputer:0x0194,calculator:0x0192,mail:0x018A,homepage:0x0223,refresh:0x0227,back:0x0224,forward:0x0225,favorites:0x022A,search:0x0221};
-      const u = map[val.toLowerCase()]; if (u === undefined) throw new Error('unknown consumer key');
-      return [0x03,u&0xFF,(u>>8)&0xFF,0];
-    }
-    case 'mouse': {
-      const map = {left:1,right:2,middle:4,back:8,forward:16,double:3};
-      const b = map[val.toLowerCase()]; if (b === undefined) throw new Error('unknown mouse button');
-      return [0x01,0x01,b,0];
-    }
-    case 'wheel': return [0x01,0x03,val.toLowerCase()==='up'?1:0xFF,0];
-    case 'shortcut': {
-      const map = {'win+d':[8,7],'win+e':[8,8],'win+l':[8,0x0F],'ctrl+w':[1,0x1A],'alt+tab':[4,0x2B],'ctrl+c':[1,6],'ctrl+v':[1,0x19],'ctrl+x':[1,0x1B]};
-      const s = map[val.toLowerCase().replace(/\s+/g,'')]; if (!s) throw new Error('unknown shortcut');
-      return [0x02,s[0],s[1],0];
-    }
-    case 'macro': { const n = parseInt(val,10); if (isNaN(n)) throw new Error('macro slot number required'); return [0x06,n,1,1]; }
-    case 'raw': {
-      const h = val.replace(/0x/gi,'').replace(/\s+/g,'');
-      if (!/^[0-9a-fA-F]{8}$/.test(h)) throw new Error('raw needs 8 hex digits');
-      return [0,2,4,6].map(i => parseInt(h.slice(i,i+2),16));
-    }
-  }
-  throw new Error('unknown action type');
-}
-const USAGE = {a:4,b:5,c:6,d:7,e:8,f:9,g:10,h:11,i:12,j:13,k:14,l:15,m:16,n:17,o:18,p:19,q:20,r:21,s:22,t:23,u:24,v:25,w:26,x:27,y:28,z:29,
-  1:30,2:31,3:32,4:33,5:34,6:35,7:36,8:37,9:38,0:39,enter:40,esc:41,escape:41,backspace:42,tab:43,space:44,minus:45,equal:46,
-  f1:58,f2:59,f3:60,f4:61,f5:62,f6:63,f7:64,f8:65,f9:66,f10:67,f11:68,f12:69};
-const MODBITS = {ctrl:1,shift:2,alt:4,win:8};
-function keyAction(name) {
-  const u = USAGE[name.toLowerCase()]; if (u === undefined) throw new Error('unknown key ' + name);
-  return [0x02,0,u,0];
-}
-function comboAction(text) {
-  let mods = 0, usage = 0;
-  text.split(/[+,]/).map(s => s.trim().toLowerCase()).filter(Boolean).forEach(p => {
-    if (p in MODBITS) mods |= MODBITS[p];
-    else { const u = USAGE[p]; if (u === undefined) throw new Error('unknown key ' + p); usage = u; }
+/* ---------- Real-time Lighting ---------- */
+function renderRtList() {
+  const root = $('rt-list');
+  root.innerHTML = '';
+  S.realtime.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'listitem' + (i === S.activeRT ? ' active' : '');
+    el.innerHTML = `<span class="radio"></span><span>${escapeHtml(s.name)}</span>`;
+    el.onclick = async () => {
+      if (i === S.activeRT) return;
+      await saveRtState().catch(() => {});
+      loadRtScheme(i);
+    };
+    root.appendChild(el);
   });
-  if (!usage) throw new Error('combo needs a non-modifier key');
-  return [0x02,mods,usage,0];
 }
-
-async function commitRemap() {
+function renderRtModes() {
+  const root = $('rt-modes');
+  root.innerHTML = '';
+  S.realtimeModes.forEach((m, i) => {
+    const el = document.createElement('div');
+    el.className = 'listitem' + (i === S.rtMode ? ' active' : '');
+    el.innerHTML = `<span class="radio"></span><span>${escapeHtml(m.name)}</span>`;
+    el.onclick = () => {
+      S.rtMode = i;
+      renderRtModes();
+      const s = S.realtime[S.activeRT];
+      if (s) { s.mode = i; }
+    };
+    root.appendChild(el);
+  });
+}
+function paintRtKeyboard() {
+  const kb = S.kbd.rt;
+  if (!kb) return;
+  resetKeyPaint(kb);
+  Object.entries(S.rtColors).forEach(([idx, c]) => paintKey(kb, +idx, c));
+  S.rtSelected.forEach(idx => { if (kb.keys[idx]) kb.keys[idx].classList.add('sel'); });
+}
+function loadRtScheme(i) {
+  S.activeRT = clamp(i, 0, S.realtime.length - 1);
+  const s = S.realtime[S.activeRT];
+  S.rtMode = clamp(s.mode || 0, 0, S.realtimeModes.length - 1);
+  S.rtColor = '#' + String(s.color || 'ff0000').replace('#', '');
+  S.rtColors = normalizeColorMap(s.colors);
+  S.rtSelected.clear();
+  $$('#page-realtime input[type=checkbox]').forEach(c => c.checked = false);
+  if (S.colorPickers.rt) S.colorPickers.rt.set(S.rtColor);
+  renderRtList(); renderRtModes();
+  paintRtKeyboard();
+}
+async function saveRtState() {
+  const list = clone(S.realtime);
+  if (list[S.activeRT]) {
+    list[S.activeRT].mode = S.rtMode;
+    list[S.activeRT].color = S.rtColor.replace('#', '');
+    list[S.activeRT].colors = schemeToStateColors(S.rtColors);
+  }
+  S.realtime = list;
+  await apiJson('/api/state', { realtime: clone(list) });
+}
+async function rtToolbar(action) {
+  if (action === 'new' || action === 'copy') {
+    await saveRtState().catch(() => {});
+    const n = S.realtime.length + 1;
+    const name = action === 'copy' ? S.realtime[S.activeRT].name + ' Copy' : 'Real-time Lighting ' + n;
+    S.realtime.push({
+      name, mode: action === 'copy' ? S.rtMode : 0,
+      color: action === 'copy' ? S.rtColor.replace('#', '') : 'ff0000',
+      colors: action === 'copy' ? schemeToStateColors(S.rtColors) : {}, brightness: 5,
+    });
+    S.activeRT = S.realtime.length - 1;
+    S.rtMode = S.realtime[S.activeRT].mode;
+    S.rtColor = '#' + S.realtime[S.activeRT].color;
+    S.rtColors = action === 'copy' ? clone(S.rtColors) : {};
+    if (S.colorPickers.rt) S.colorPickers.rt.set(S.rtColor);
+    renderRtList(); renderRtModes(); paintRtKeyboard();
+    await saveRtState().catch(e => toast(e.message, 'err'));
+  } else if (action === 'rename') {
+    const name = prompt('Real-time preset name:', S.realtime[S.activeRT].name);
+    if (!name || !name.trim()) return;
+    S.realtime[S.activeRT].name = name.trim().slice(0, 64);
+    renderRtList(); await saveRtState().catch(e => toast(e.message, 'err'));
+  } else if (action === 'delete') {
+    if (S.realtime.length <= 1) { toast('At least one preset is required', 'err'); return; }
+    if (!confirm(`Delete "${S.realtime[S.activeRT].name}"?`)) return;
+    await saveRtState().catch(() => {});
+    S.realtime.splice(S.activeRT, 1);
+    const next = clamp(S.activeRT, 0, S.realtime.length - 1);
+    loadRtScheme(next);
+    await saveRtState().catch(e => toast(e.message, 'err'));
+  }
+}
+async function applyRealtime() {
   try {
-    const type = $('km-type').value;
-    const entry = encodeAction(type, $('km-val').value);
-    const k = LAYOUT.keys.find(x => x.index == targetKey);
-    const body = {layer: $('layer').value, entries: {[k.name]: entry}};
-    await api('/api/keymap', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
-    $('kmpop').classList.remove('open');
-    msg('kmmsg', `Remapped ${k.label}.`, 'ok');
-  } catch (e) { $('km-err').textContent = e.message; }
+    const mode = S.realtimeModes[S.rtMode] || S.realtimeModes[0];
+    if (S.rtMode === 0 && Object.keys(S.rtColors).length) {
+      const colors = clone(S.rtColors);
+      await apiJson('/api/perkey', { colors, brightness: 5 });
+      setMsg('rt-msg', `Uploaded ${Object.keys(colors).length} per-key colors.`, 'ok');
+    } else {
+      await apiJson('/api/lighting', {
+        mode: mode.effect, color: S.rtColor.replace('#', ''), colorful: 0,
+        brightness: 5, speed: 3, direction: 0,
+      });
+      setMsg('rt-msg', `Applied ${mode.name} via firmware mode ${mode.effect}.`, 'ok');
+    }
+    await saveRtState().catch(() => {});
+    toast('Real-time lighting applied');
+  } catch (e) { setMsg('rt-msg', e.message, 'err'); toast(e.message, 'err'); }
 }
 
+/* ---------- Music Rhythm ---------- */
+const MUSIC_FALLBACK = {
+  'Rainbow': [6, 'ffffff', 1], 'Green/Yellow/Red': [8, 'ffffff', 1],
+  'Reverse Rainbow': [6, 'ffffff', 1], 'Gradient': [10, 'ffffff', 1],
+  'Spectrum Cycle': [8, 'ffffff', 1], 'White': [1, 'ffffff', 0],
+  'Red': [1, 'ff0000', 0], 'Orange': [1, 'ff8000', 0],
+  'Yellow': [1, 'ffff00', 0], 'Green': [1, '00ff00', 0],
+  'Cyan': [1, '00ffff', 0], 'Off': [0, '000000', 0],
+  'Blue': [1, '0000ff', 0], 'Purple': [1, '8000ff', 0],
+  'Ambilight': [7, 'ffffff', 1],
+};
+function renderMuList() {
+  const root = $('mu-list');
+  root.innerHTML = '';
+  S.music.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'listitem' + (i === S.activeMU ? ' active' : '');
+    el.innerHTML = `<span class="radio"></span><span>${escapeHtml(s.name)}</span>`;
+    el.onclick = () => loadMuScheme(i);
+    root.appendChild(el);
+  });
+}
+function syncMuControls() {
+  const s = S.music[S.activeMU];
+  if (!s) return;
+  $('mu-rhythm').value = s.rhythm || 'Rainbow';
+  $('mu-amp').value = s.amplitude ?? 50; $('mu-amp-v').textContent = ($('mu-amp').value) + '%';
+  $('mu-bg').value = s.background || 'Off';
+  $('mu-bgb').value = s.background_brightness ?? 100; $('mu-bgb-v').textContent = ($('mu-bgb').value) + '%';
+}
+function loadMuScheme(i) {
+  S.activeMU = clamp(i, 0, S.music.length - 1);
+  renderMuList();
+  syncMuControls();
+}
+function updateMuFromControls() {
+  const s = S.music[S.activeMU];
+  if (!s) return;
+  s.rhythm = $('mu-rhythm').value;
+  s.amplitude = +$('mu-amp').value;
+  s.background = $('mu-bg').value;
+  s.background_brightness = +$('mu-bgb').value;
+  $('mu-amp-v').textContent = s.amplitude + '%';
+  $('mu-bgb-v').textContent = s.background_brightness + '%';
+}
+async function saveMusic() {
+  updateMuFromControls();
+  try {
+    await apiJson('/api/state', { music: clone(S.music) });
+    setMsg('mu-msg', 'Music preset saved locally.', 'ok');
+    toast('Music preset saved');
+  } catch (e) { setMsg('mu-msg', e.message, 'err'); }
+}
+async function muToolbar(action) {
+  updateMuFromControls();
+  if (action === 'new' || action === 'copy') {
+    const n = S.music.length + 1;
+    const name = action === 'copy' ? S.music[S.activeMU].name + ' Copy' : 'New Music Effect ' + n;
+    const src = S.music[S.activeMU];
+    S.music.push(action === 'copy' ? Object.assign(clone(src), { name }) :
+      { name, rhythm: 'Rainbow', amplitude: 50, background: 'Off', background_brightness: 100 });
+    S.activeMU = S.music.length - 1;
+    renderMuList(); syncMuControls();
+    await apiJson('/api/state', { music: clone(S.music) }).catch(e => toast(e.message, 'err'));
+  } else if (action === 'rename') {
+    const name = prompt('Music effect name:', S.music[S.activeMU].name);
+    if (!name || !name.trim()) return;
+    S.music[S.activeMU].name = name.trim().slice(0, 64);
+    renderMuList();
+    await apiJson('/api/state', { music: clone(S.music) }).catch(e => toast(e.message, 'err'));
+  } else if (action === 'delete') {
+    if (S.music.length <= 1) { toast('At least one effect is required', 'err'); return; }
+    if (!confirm(`Delete "${S.music[S.activeMU].name}"?`)) return;
+    S.music.splice(S.activeMU, 1);
+    S.activeMU = clamp(S.activeMU, 0, S.music.length - 1);
+    renderMuList(); syncMuControls();
+    await apiJson('/api/state', { music: clone(S.music) }).catch(e => toast(e.message, 'err'));
+  } else if (action === 'export') {
+    downloadJson('ak870-music-' + S.music[S.activeMU].name.replace(/\W+/g, '_') + '.json', S.music[S.activeMU]);
+  }
+}
+async function applyMusicFallback() {
+  updateMuFromControls();
+  const s = S.music[S.activeMU];
+  const fb = MUSIC_FALLBACK[s.rhythm] || MUSIC_FALLBACK.Rainbow;
+  try {
+    await apiJson('/api/lighting', {
+      mode: fb[0], color: fb[1], colorful: fb[2],
+      brightness: s.background_brightness > 0 ? clamp(Math.round(s.background_brightness * 5 / 100), 1, 5) : 0,
+      speed: clamp(Math.round(s.amplitude / 20), 1, 5), direction: 0,
+    });
+    setMsg('mu-msg', 'Fallback lighting applied (no audio sync).', 'ok');
+  } catch (e) { setMsg('mu-msg', e.message, 'err'); }
+}
+
+/* ---------- Macro Manager ---------- */
+function macroCur() { return S.macros[S.activeMacro]; }
+function blankMacro(name) {
+  const used = new Set(S.macros.map(m => m.slot));
+  let slot = 0; while (used.has(slot) && slot < 100) slot++;
+  return { slot, name: name || ('New Macro ' + (slot + 1)), repeat: 1, default_delay: 50, events: [] };
+}
+function renderMacroList() {
+  const root = $('macro-list');
+  root.innerHTML = '';
+  S.macros.forEach((m, i) => {
+    const el = document.createElement('div');
+    el.className = 'listitem' + (i === S.activeMacro ? ' active' : '');
+    el.innerHTML = `<span class="radio"></span><span>${escapeHtml(m.name)}</span>`;
+    el.onclick = () => { S.activeMacro = i; S.selEvent = -1; renderMacroList(); renderMacroEditor(); };
+    root.appendChild(el);
+  });
+}
+function macroEventLabel(ev, m) {
+  switch (ev.type) {
+    case 'key-down': return ['Key', 'Key Down · ' + ev.code];
+    case 'key-up': return ['Key', 'Key Up · ' + ev.code];
+    case 'mouse-down': return ['Mouse', 'Mouse Down · ' + (ev.button || 'left')];
+    case 'mouse-up': return ['Mouse', 'Mouse Up · ' + (ev.button || 'left')];
+    case 'delay': return ['Delay', 'Wait'];
+    case 'text': return ['Text', ev.text];
+    default: return ['?', ev.type];
+  }
+}
+function renderMacroEditor() {
+  const m = macroCur();
+  const tbody = $('macro-events');
+  tbody.innerHTML = '';
+  const has = !!m;
+  $('macro-name').disabled = !has;
+  $('macro-repeat').disabled = !has;
+  if (!has) {
+    $('macro-name').value = '';
+    $('macro-repeat').value = 1;
+    $('macro-hint').textContent = 'Click New to start recording keyboard and mouse input actions.';
+    return;
+  }
+  $('macro-name').value = m.name;
+  $('macro-repeat').value = m.repeat || 1;
+  $('macro-hint').textContent = `Slot ${m.slot} · ${m.events.length} event(s) · double-click a row to delete? Use row select + buttons.`;
+  const events = m.events || [];
+  events.forEach((ev, i) => {
+    const [k, a] = macroEventLabel(ev, m);
+    let delay = '';
+    if (ev.type === 'delay') delay = ev.ms;
+    else {
+      const nxt = events[i + 1];
+      delay = nxt && nxt.type === 'delay' ? nxt.ms : (m.default_delay ?? 50);
+    }
+    const tr = document.createElement('tr');
+    if (i === S.selEvent) tr.className = 'sel';
+    tr.innerHTML = `<td>${escapeHtml(k)}</td><td>${escapeHtml(a)}</td><td>${escapeHtml(String(delay))}</td>`;
+    tr.onclick = () => { S.selEvent = i; renderMacroEditor(); };
+    tbody.appendChild(tr);
+  });
+}
+function macroTypeChanged() {
+  const t = $('macro-evtype').value;
+  $('macro-key').hidden = !(t === 'key-down' || t === 'key-up');
+  $('macro-mouse').hidden = !(t === 'mouse-down' || t === 'mouse-up');
+  $('macro-ms').hidden = t !== 'delay';
+  $('macro-text').hidden = t !== 'text';
+}
+async function persistMacrosLocal() {
+  try { await apiJson('/api/state', { macros: clone(S.macros) }); } catch (e) {}
+}
+async function macroToolbar(action) {
+  if (action === 'new') {
+    S.macros.push(blankMacro());
+    S.activeMacro = S.macros.length - 1; S.selEvent = -1;
+    renderMacroList(); renderMacroEditor(); await persistMacrosLocal();
+  } else if (action === 'copy') {
+    const m = macroCur(); if (!m) return;
+    const c = blankMacro(m.name + ' Copy');
+    c.repeat = m.repeat; c.default_delay = m.default_delay; c.events = clone(m.events || []);
+    S.macros.push(c); S.activeMacro = S.macros.length - 1; S.selEvent = -1;
+    renderMacroList(); renderMacroEditor(); await persistMacrosLocal();
+  } else if (action === 'rename') {
+    const m = macroCur(); if (!m) return;
+    const name = prompt('Macro name:', m.name);
+    if (!name || !name.trim()) return;
+    m.name = name.trim().slice(0, 64);
+    renderMacroList(); renderMacroEditor(); await persistMacrosLocal();
+  } else if (action === 'delete') {
+    const m = macroCur(); if (!m) return;
+    if (!confirm(`Delete macro "${m.name}"?`)) return;
+    S.macros.splice(S.activeMacro, 1);
+    S.activeMacro = clamp(S.activeMacro, 0, Math.max(0, S.macros.length - 1));
+    S.selEvent = -1;
+    renderMacroList(); renderMacroEditor(); await persistMacrosLocal();
+  } else if (action === 'export') {
+    downloadJson('ak870-macros.json', { macros: S.macros });
+  }
+}
+function insertMacroEvent() {
+  const m = macroCur();
+  if (!m) { toast('Click New first', 'err'); return; }
+  const t = $('macro-evtype').value;
+  let ev;
+  if (t === 'key-down' || t === 'key-up') ev = { type: t, code: $('macro-key').value };
+  else if (t === 'mouse-down' || t === 'mouse-up') ev = { type: t, button: $('macro-mouse').value };
+  else if (t === 'delay') ev = { type: 'delay', ms: clamp(+$('macro-ms').value || 50, 10, 65535) };
+  else if (t === 'text') {
+    const txt = $('macro-text').value;
+    if (!txt) { toast('Enter text first', 'err'); return; }
+    ev = { type: 'text', text: txt };
+  }
+  const pos = S.selEvent >= 0 ? S.selEvent + 1 : m.events.length;
+  m.events.splice(pos, 0, ev);
+  S.selEvent = pos;
+  renderMacroEditor(); persistMacrosLocal();
+}
+function moveMacroEvent(dir) {
+  const m = macroCur();
+  if (!m || S.selEvent < 0 || S.selEvent >= m.events.length) return;
+  const j = S.selEvent + dir;
+  if (j < 0 || j >= m.events.length) return;
+  [m.events[S.selEvent], m.events[j]] = [m.events[j], m.events[S.selEvent]];
+  S.selEvent = j;
+  renderMacroEditor(); persistMacrosLocal();
+}
+function deleteMacroEvent() {
+  const m = macroCur();
+  if (!m || S.selEvent < 0) return;
+  m.events.splice(S.selEvent, 1);
+  S.selEvent = clamp(S.selEvent - 1, -1, m.events.length - 1);
+  renderMacroEditor(); persistMacrosLocal();
+}
+async function saveMacros() {
+  const m = macroCur();
+  if (m) {
+    m.name = ($('macro-name').value || m.name).trim().slice(0, 64);
+    m.repeat = clamp(+$('macro-repeat').value || 1, 1, 255);
+    if (!$('macro-ms').hidden) m.default_delay = clamp(+$('macro-ms').value || 50, 10, 65535);
+  }
+  try {
+    const r = await apiJson('/api/macro', { macros: clone(S.macros) });
+    setMsg('macro-msg', `Uploaded (${r.packets} packets).`, 'ok');
+    toast('Macro image uploaded');
+  } catch (e) { setMsg('macro-msg', e.message, 'err'); toast(e.message, 'err'); }
+}
+async function bindMacroToKey() {
+  const m = macroCur();
+  if (!m) { toast('Select a macro first', 'err'); return; }
+  const token = prompt('Bind macro "' + m.name + '" to key label/name (e.g. F5):');
+  if (!token) return;
+  const low = token.trim().toLowerCase();
+  const key = S.layout.keys.find(k => [k.label, k.name, k.desc].some(x => String(x).toLowerCase() === low));
+  if (!key) { toast('Unknown key: ' + token, 'err'); return; }
+  const entry = [6, m.slot & 255, 1, clamp(m.repeat || 1, 1, 255)];
+  try {
+    await apiJson('/api/keymap', { layer: 'base', entries: { [key.index]: entry } });
+    S.keymap.base[key.index] = entry;
+    syncProfileSnapshot(); renderConfigKeys();
+    toast(`Bound to ${key.label} (Top Layer)`);
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+/* Macro recording */
+function mapKeyCode(e) {
+  const code = e.code;
+  if (code.startsWith('Key')) return code.slice(3).toLowerCase();
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (/^F([1-9]|1[0-2])$/.test(code)) return code.toLowerCase();
+  const map = {
+    Space: 'space', Enter: 'enter', NumpadEnter: 'enter', Escape: 'esc', Backspace: 'backspace',
+    Tab: 'tab', CapsLock: 'capslock', Minus: 'minus', Equal: 'equal', BracketLeft: 'lbracket',
+    BracketRight: 'rbracket', Backslash: 'backslash', Semicolon: 'semicolon', Quote: 'quote',
+    Backquote: 'grave', Comma: 'comma', Period: 'period', Slash: 'slash',
+    ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+    ControlLeft: 'lctrl', ControlRight: 'rctrl', ShiftLeft: 'lshift', ShiftRight: 'rshift',
+    AltLeft: 'lalt', AltRight: 'ralt', MetaLeft: 'lgui', MetaRight: 'rgui',
+    Insert: 'insert', Delete: 'delete', Home: 'home', End: 'end', PageUp: 'pgup', PageDown: 'pgdn',
+  };
+  if (map[code]) return map[code];
+  const k = (e.key || '').toLowerCase();
+  const names = S.status.key_usages || {};
+  return names[k] !== undefined ? k : null;
+}
+function recAdd(ev) {
+  const m = macroCur();
+  if (!m) return;
+  const now = performance.now();
+  const elapsed = Math.round(now - S.rec.last);
+  S.rec.last = now;
+  m.events.push(ev);
+  const mode = S.rec.mode;
+  if (mode === 'interval' && elapsed > 0) m.events.push({ type: 'delay', ms: clamp(elapsed, 10, 65535) });
+  else if (mode === 'default') m.events.push({ type: 'delay', ms: clamp(S.rec.defaultMs, 10, 65535) });
+  renderMacroEditor();
+}
+function toggleRecording() {
+  if (S.rec.active) {
+    S.rec.active = false;
+    $('macro-rec').textContent = 'Start Recording';
+    persistMacrosLocal();
+    return;
+  }
+  if (!macroCur()) {
+    S.macros.push(blankMacro());
+    S.activeMacro = S.macros.length - 1; S.selEvent = -1;
+    renderMacroList(); renderMacroEditor();
+  }
+  const modeSel = document.querySelector('input[name="macro-rec-mode"]:checked');
+  S.rec.mode = modeSel ? modeSel.value : 'interval';
+  S.rec.defaultMs = clamp(+$('macro-defint').value || 10, 10, 1000);
+  S.rec.active = true;
+  S.rec.last = performance.now();
+  S.rec.keysDown = new Set();
+  $('macro-rec').textContent = 'Stop Recording';
+  setMsg('macro-msg', 'Recording keyboard and mouse input in this window…', 'ok');
+}
+window.addEventListener('keydown', e => {
+  if (!S.rec.active) return;
+  if (e.target && e.target.closest && e.target.closest('input,select,textarea')) return;
+  const name = mapKeyCode(e);
+  if (!name) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  recAdd({ type: 'key-down', code: name });
+}, true);
+window.addEventListener('keyup', e => {
+  if (!S.rec.active) return;
+  if (e.target && e.target.closest && e.target.closest('input,select,textarea')) return;
+  const name = mapKeyCode(e);
+  if (!name) return;
+  e.preventDefault();
+  recAdd({ type: 'key-up', code: name });
+}, true);
+window.addEventListener('mousedown', e => {
+  if (!S.rec.active) return;
+  if (e.target && e.target.closest && e.target.closest('#macro-rec')) return;
+  e.preventDefault();
+  const btn = ['left', 'middle', 'right'][e.button] || 'left';
+  recAdd({ type: 'mouse-down', button: btn });
+}, true);
+window.addEventListener('mouseup', e => {
+  if (!S.rec.active) return;
+  if (e.target && e.target.closest && e.target.closest('#macro-rec')) return;
+  const btn = ['left', 'middle', 'right'][e.button] || 'left';
+  recAdd({ type: 'mouse-up', button: btn });
+}, true);
+
+/* ---------- TFT Screen editor ---------- */
+function blankImageData() {
+  const data = new Uint8ClampedArray(160 * 96 * 4);
+  for (let i = 0; i < data.length; i += 4) { data[i] = 0; data[i + 1] = 0; data[i + 2] = 0; data[i + 3] = 255; }
+  return new ImageData(data, 160, 96);
+}
+function cloneImageData(img) { return new ImageData(new Uint8ClampedArray(img.data), img.width, img.height); }
+function rgbaToRgb565B64(img) {
+  const d = img.data;
+  const out = new Uint8Array(160 * 96 * 2);
+  let j = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = ((d[i] >> 3) << 11) | ((d[i + 1] >> 2) << 5) | (d[i + 2] >> 3);
+    out[j++] = v & 255; out[j++] = (v >> 8) & 255;
+  }
+  return b64FromBytes(out);
+}
+function rgb565B64ToImageData(str) {
+  const bytes = bytesFromB64(str);
+  const img = new ImageData(160, 96);
+  for (let p = 0, i = 0, j = 0; p < 160 * 96; p++, i += 2, j += 4) {
+    const v = bytes[i] | (bytes[i + 1] << 8);
+    const r = (v >> 11) & 31, g = (v >> 5) & 63, b = v & 31;
+    img.data[j] = (r << 3) | (r >> 2);
+    img.data[j + 1] = (g << 2) | (g >> 4);
+    img.data[j + 2] = (b << 3) | (b >> 2);
+    img.data[j + 3] = 255;
+  }
+  return img;
+}
+function tftEnsure() {
+  const t = S.tft;
+  if (!t.frames.length) { t.frames = [blankImageData()]; t.delays = [100]; t.cur = 0; }
+  t.cur = clamp(t.cur, 0, t.frames.length - 1);
+}
+function tftCtx() { return $('tft-canvas').getContext('2d'); }
+function tftSyncCurrent() {
+  const t = S.tft;
+  t.frames[t.cur] = tftCtx().getImageData(0, 0, 160, 96);
+}
+function tftPushUndo() {
+  const t = S.tft;
+  t.undo.push(cloneImageData(t.frames[t.cur]));
+  if (t.undo.length > 30) t.undo.shift();
+  t.redo = [];
+}
+function tftDrawCurrentTo(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.putImageData(S.tft.frames[S.tft.cur], 0, 0);
+}
+function tftUpdatePreview() {
+  const t = S.tft;
+  tftDrawCurrentTo($('tft-preview'));
+  $('tft-count').textContent = 'Frames: ' + t.frames.length;
+  $('tft-size').textContent = `${t.cur + 1}/${t.frames.length} · 160×96`;
+  const strip = $('tft-strip');
+  const thumbs = $$('.thumb', strip);
+  if (thumbs[t.cur]) {
+    const tc = thumbs[t.cur].querySelector('canvas');
+    const tmp = document.createElement('canvas'); tmp.width = 160; tmp.height = 96;
+    tmp.getContext('2d').putImageData(t.frames[t.cur], 0, 0);
+    const tctx = tc.getContext('2d');
+    tctx.imageSmoothingEnabled = false;
+    tctx.clearRect(0, 0, tc.width, tc.height);
+    tctx.drawImage(tmp, 0, 0, tc.width, tc.height);
+  }
+}
+function tftRenderStrip() {
+  const t = S.tft;
+  const strip = $('tft-strip');
+  strip.innerHTML = '';
+  t.frames.forEach((frame, i) => {
+    const div = document.createElement('div');
+    div.className = 'thumb' + (i === t.cur ? ' active' : '');
+    const cv = document.createElement('canvas'); cv.width = 78; cv.height = 47;
+    const tmp = document.createElement('canvas'); tmp.width = 160; tmp.height = 96;
+    tmp.getContext('2d').putImageData(frame, 0, 0);
+    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+    c.drawImage(tmp, 0, 0, 78, 47);
+    div.appendChild(cv);
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.min = '10'; inp.max = '65535'; inp.value = t.delays[i] || 100;
+    inp.title = 'Frame delay (ms)';
+    inp.onclick = ev => ev.stopPropagation();
+    inp.onchange = () => { t.delays[i] = clamp(+inp.value || 100, 10, 65535); };
+    div.appendChild(inp);
+    div.onclick = () => { if (t.playing) tftStopPreview(); tftSyncCurrent(); t.cur = i; tftRenderAll(); };
+    strip.appendChild(div);
+  });
+}
+function tftRenderAll() {
+  tftEnsure();
+  const t = S.tft;
+  $('tft-canvas').getContext('2d').putImageData(t.frames[t.cur], 0, 0);
+  $('tft-grid-overlay').style.display = t.grid ? 'block' : 'none';
+  $('tft-grid').checked = t.grid;
+  tftRenderStrip();
+  tftUpdatePreview();
+}
+function tftDrawLine(x0, y0, x1, y1) {
+  const ctx = tftCtx();
+  const t = S.tft;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.strokeStyle = t.tool === 'eraser' ? '#000000' : t.color;
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = t.brush;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x1, y1, Math.max(0.5, t.brush / 2), 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  tftSyncCurrent();
+  tftUpdatePreview();
+}
+function tftFloodFill(x, y) {
+  const t = S.tft;
+  const img = t.frames[t.cur];
+  const d = img.data;
+  const idx = (y * 160 + x) * 4;
+  const target = [d[idx], d[idx + 1], d[idx + 2], d[idx + 3]];
+  const [r, g, b] = hexRgb(t.color);
+  if (target[0] === r && target[1] === g && target[2] === b) return;
+  const stack = [x + y * 160];
+  while (stack.length) {
+    const p = stack.pop();
+    const px = p % 160, py = Math.floor(p / 160);
+    if (px < 0 || px >= 160 || py < 0 || py >= 96) continue;
+    const i = p * 4;
+    if (d[i] !== target[0] || d[i + 1] !== target[1] || d[i + 2] !== target[2]) continue;
+    d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+    if (px > 0) stack.push(p - 1);
+    if (px < 159) stack.push(p + 1);
+    if (py > 0) stack.push(p - 160);
+    if (py < 95) stack.push(p + 160);
+  }
+  tftCtx().putImageData(img, 0, 0);
+  tftUpdatePreview();
+}
+function tftCanvasPoint(ev) {
+  const cv = $('tft-canvas');
+  const rect = cv.getBoundingClientRect();
+  return [
+    clamp(Math.floor((ev.clientX - rect.left) / rect.width * 160), 0, 159),
+    clamp(Math.floor((ev.clientY - rect.top) / rect.height * 96), 0, 95),
+  ];
+}
+function tftStopPreview() {
+  const t = S.tft;
+  t.playing = false;
+  if (t.timer) { clearTimeout(t.timer); t.timer = null; }
+  $('tft-preview-tab').classList.remove('active');
+  $('tft-edit-tab').classList.add('active');
+  tftRenderAll();
+}
+function tftPlayPreview() {
+  const t = S.tft;
+  if (t.playing) { tftStopPreview(); return; }
+  tftEnsure();
+  t.playing = true;
+  $('tft-preview-tab').classList.add('active');
+  $('tft-edit-tab').classList.remove('active');
+  let i = t.cur;
+  const step = () => {
+    if (!t.playing) return;
+    const ctx = tftCtx();
+    ctx.putImageData(t.frames[i], 0, 0);
+    const pc = $('tft-preview').getContext('2d');
+    pc.putImageData(t.frames[i], 0, 0);
+    const delay = clamp(t.delays[i] || 100, 20, 65535);
+    i = (i + 1) % t.frames.length;
+    t.timer = setTimeout(step, delay);
+  };
+  step();
+}
+function tftFramesB64() {
+  if (S.tft.playing) tftStopPreview();
+  tftSyncCurrent();
+  return S.tft.frames.map(fr => rgbaToRgb565B64(fr));
+}
+async function tftImportFile(file) {
+  try {
+    if (/\.json$/i.test(file.name) || file.type === 'application/json') {
+      const obj = JSON.parse(await file.text());
+      const frames = (obj.frames || []).map(f =>
+        typeof f === 'string' ? rgb565B64ToImageData(f) : blankImageData());
+      if (!frames.length) throw new Error('project has no frames');
+      const t = S.tft;
+      t.frames = frames;
+      t.delays = (obj.delays || []).map(d => clamp(intVal(d, 100), 10, 65535));
+      while (t.delays.length < t.frames.length) t.delays.push(100);
+      t.cur = 0; t.undo = []; t.redo = [];
+      tftRenderAll();
+      setMsg('tft-msg', `Loaded project (${frames.length} frame(s)).`, 'ok');
+      return;
+    }
+    const buf = await file.arrayBuffer();
+    const r = await api('/api/screen/decode?fit=stretch', {
+      method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: buf,
+    });
+    const frames = (r.frames || []).map(rgb565B64ToImageData);
+    if (!frames.length) throw new Error('no frames decoded');
+    const t = S.tft;
+    t.frames = frames;
+    t.delays = (r.delays || []).map(d => clamp(intVal(d, 100), 10, 65535));
+    t.cur = 0; t.undo = []; t.redo = [];
+    tftRenderAll();
+    setMsg('tft-msg', `Imported ${frames.length} frame(s).`, 'ok');
+  } catch (e) { setMsg('tft-msg', e.message, 'err'); toast(e.message, 'err'); }
+}
+function intVal(v, fallback) { const n = parseInt(v, 10); return Number.isFinite(n) ? n : fallback; }
+async function tftExportGif() {
+  try {
+    const frames = tftFramesB64();
+    const body = JSON.stringify({ frames, delays: S.tft.delays });
+    const r = await fetch('/api/screen/gif', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({ error: r.statusText }));
+      throw new Error(j.error || r.statusText);
+    }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'ak870-screen.gif'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setMsg('tft-msg', 'GIF exported.', 'ok');
+  } catch (e) { setMsg('tft-msg', e.message, 'err'); toast(e.message, 'err'); }
+}
+function initTft() {
+  const t = S.tft;
+  tftEnsure();
+  const overlay = $('tft-grid-overlay');
+  Object.assign(overlay.style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)' });
+  if (t.inited) { tftRenderAll(); return; }
+  t.inited = true;
+  const cv = $('tft-canvas');
+  cv.addEventListener('pointerdown', ev => {
+    if (t.playing) return;
+    ev.preventDefault();
+    const [x, y] = tftCanvasPoint(ev);
+    if (t.tool === 'text') {
+      const txt = $('tft-text').value;
+      if (!txt) { setMsg('tft-msg', 'Enter text first.', 'err'); return; }
+      tftPushUndo();
+      const ctx = tftCtx();
+      ctx.save();
+      ctx.fillStyle = t.color;
+      ctx.font = `${clamp(+$('tft-fontsize').value || 16, 6, 48)}px monospace`;
+      ctx.textBaseline = 'top';
+      ctx.fillText(txt, x, y);
+      ctx.restore();
+      tftSyncCurrent(); tftUpdatePreview();
+    } else if (t.tool === 'fill') {
+      tftPushUndo();
+      tftFloodFill(x, y);
+    } else {
+      tftPushUndo();
+      t.drag = { x, y };
+      try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+      tftDrawLine(x, y, x, y);
+    }
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (t.playing || !t.drag) return;
+    const [x, y] = tftCanvasPoint(ev);
+    if (x === t.drag.x && y === t.drag.y) return;
+    tftDrawLine(t.drag.x, t.drag.y, x, y);
+    t.drag = { x, y };
+  });
+  const endDrag = () => { if (t.drag) { t.drag = null; } };
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+  $('tft-tool').onchange = () => { t.tool = $('tft-tool').value; };
+  $('tft-brush').onchange = () => { t.brush = clamp(+$('tft-brush').value || 2, 1, 12); };
+  $('tft-fontsize').onchange = () => { t.fontSize = clamp(+$('tft-fontsize').value || 16, 6, 48); };
+  $('tft-grid').onchange = () => { t.grid = $('tft-grid').checked; overlay.style.display = t.grid ? 'block' : 'none'; };
+  $('tft-edit-tab').onclick = () => { if (t.playing) tftStopPreview(); };
+  $('tft-preview-tab').onclick = () => { if (!t.playing) tftPlayPreview(); };
+  $('tft-add').onclick = () => { tftSyncCurrent(); t.frames.push(blankImageData()); t.delays.push(100); t.cur = t.frames.length - 1; t.undo = []; t.redo = []; tftRenderAll(); };
+  $('tft-copy').onclick = () => { tftSyncCurrent(); t.frames.splice(t.cur + 1, 0, cloneImageData(t.frames[t.cur])); t.delays.splice(t.cur + 1, 0, t.delays[t.cur] || 100); t.cur += 1; tftRenderAll(); };
+  $('tft-del').onclick = () => {
+    if (t.frames.length <= 1) { toast('At least one frame is required', 'err'); return; }
+    t.frames.splice(t.cur, 1); t.delays.splice(t.cur, 1);
+    t.cur = clamp(t.cur, 0, t.frames.length - 1);
+    tftRenderAll();
+  };
+  $('tft-clear').onclick = () => { tftPushUndo(); t.frames[t.cur] = blankImageData(); tftRenderAll(); };
+  $('tft-undo').onclick = () => {
+    if (!t.undo.length) return;
+    t.redo.push(cloneImageData(t.frames[t.cur]));
+    t.frames[t.cur] = t.undo.pop();
+    tftRenderAll();
+  };
+  $('tft-redo').onclick = () => {
+    if (!t.redo.length) return;
+    t.undo.push(cloneImageData(t.frames[t.cur]));
+    t.frames[t.cur] = t.redo.pop();
+    tftRenderAll();
+  };
+  $('tft-import-btn').onclick = () => $('tft-file').click();
+  $('tft-file').onchange = ev => {
+    const f = ev.target.files && ev.target.files[0];
+    if (f) tftImportFile(f);
+    ev.target.value = '';
+  };
+  $('tft-sync').onclick = async () => {
+    try { await apiJson('/api/clock', { slot: 1 }); setMsg('tft-msg', 'Clock synced.', 'ok'); }
+    catch (e) { setMsg('tft-msg', e.message, 'err'); }
+  };
+  $('tft-saveproj').onclick = () => {
+    downloadJson('ak870-screen.json', { frames: tftFramesB64(), delays: t.delays });
+    setMsg('tft-msg', 'Project JSON saved.', 'ok');
+  };
+  $('tft-export').onclick = tftExportGif;
+  $('tft-upload').onclick = async () => {
+    try {
+      const frames = tftFramesB64();
+      const r = await apiJson('/api/screen/upload', { slot: 1, frames, delays: t.delays });
+      setMsg('tft-msg', `Uploaded ${r.frames} frame(s) (${r.chunks} chunks).`, 'ok');
+      toast('LCD uploaded slot 1');
+    } catch (e) { setMsg('tft-msg', e.message, 'err'); toast(e.message, 'err'); }
+  };
+  tftRenderAll();
+}
+
+/* ---------- System Settings ---------- */
+function syncSettingsControls() {
+  $('st-lang').value = S.prefs.language || 'en';
+  $('st-autostart').checked = !!S.prefs.auto_start;
+  $('st-debounce').value = String(clamp(S.settings.debounce || 1, 1, 5));
+  $('st-sleep').value = String(clamp(S.settings.sleep || 0, 0, 3));
+  $('st-nowin').checked = !!S.settings.no_win;
+  $('st-noaltf4').checked = !!S.settings.no_altf4;
+  $('st-noalttab').checked = !!S.settings.no_alttab;
+}
+async function applySettings() {
+  const prefs = {
+    language: $('st-lang').value,
+    auto_start: $('st-autostart').checked ? 1 : 0,
+    fn_mode: S.prefs.fn_mode || 'momentary',
+  };
+  try {
+    await apiJson('/api/state', { prefs });
+    S.prefs = Object.assign(S.prefs, prefs);
+  } catch (e) { setMsg('st-msg', e.message, 'err'); return; }
+  S.settings = {
+    no_alttab: $('st-noalttab').checked ? 1 : 0,
+    no_altf4: $('st-noaltf4').checked ? 1 : 0,
+    no_win: $('st-nowin').checked ? 1 : 0,
+    fn_switch: S.prefs.fn_mode === 'toggle' ? 1 : 0,
+    sleep: +$('st-sleep').value,
+    debounce: +$('st-debounce').value,
+  };
+  try {
+    await apiJson('/api/settings', S.settings);
+    S.status.state.settings = clone(S.settings);
+    setMsg('st-msg', 'Settings applied.', 'ok');
+    toast('Settings applied');
+  } catch (e) {
+    setMsg('st-msg', 'Local preferences saved; keyboard write failed: ' + e.message, 'err');
+    toast(e.message, 'err');
+  }
+}
+async function resetKeyboard() {
+  if (!confirm('Reset Keyboard: clear all remapped keys on both layers? Lighting and macros are untouched.')) return;
+  try {
+    await apiJson('/api/keymap/reset', {});
+    S.keymap = { base: Array.from({ length: 144 }, () => [0, 0, 0, 0]), fn: Array.from({ length: 144 }, () => [0, 0, 0, 0]) };
+    syncProfileSnapshot();
+    S.profiles[S.profile].keymap = clone(S.keymap);
+    renderConfigKeys();
+    setMsg('st-msg', 'Keymaps reset to defaults.', 'ok');
+    toast('Keyboard keys reset');
+  } catch (e) { setMsg('st-msg', e.message, 'err'); toast(e.message, 'err'); }
+}
+
+/* ---------- File imports & misc controls ---------- */
+async function importProfileFile(file) {
+  try {
+    const obj = JSON.parse(await file.text());
+    if (!obj || typeof obj !== 'object') throw new Error('invalid profile JSON');
+    S.profiles.push({ name: String(obj.name || 'Imported Config').slice(0, 64),
+      keymap: obj.keymap || { base: obj.base || [], fn: obj.fn || [] } });
+    await saveProfiles();
+    toast('Profile imported');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function importUlFile(file) {
+  try {
+    const obj = JSON.parse(await file.text());
+    const colors = normalizeColorMap(obj.colors || {});
+    S.userLights.push({ name: String(obj.name || 'Imported Light').slice(0, 64),
+      colors: schemeToStateColors(colors), brightness: 5 });
+    S.activeUL = S.userLights.length - 1;
+    S.ulColors = colors;
+    renderUlList(); paintUlKeyboard();
+    await saveUlState();
+    toast('Lighting scheme imported');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function importMusicFile(file) {
+  try {
+    const obj = JSON.parse(await file.text());
+    S.music.push({
+      name: String(obj.name || 'Imported Music Effect').slice(0, 64),
+      rhythm: String(obj.rhythm || 'Rainbow'),
+      amplitude: clamp(intVal(obj.amplitude, 50), 0, 100),
+      background: String(obj.background || 'Off'),
+      background_brightness: clamp(intVal(obj.background_brightness, 100), 0, 100),
+    });
+    S.activeMU = S.music.length - 1;
+    renderMuList(); syncMuControls();
+    await apiJson('/api/state', { music: clone(S.music) });
+    toast('Music effect imported');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function importMacroFile(file) {
+  try {
+    const obj = JSON.parse(await file.text());
+    const arr = Array.isArray(obj) ? obj : (Array.isArray(obj.macros) ? obj.macros : [obj]);
+    for (const item of arr) {
+      if (!item || !Array.isArray(item.events)) continue;
+      const used = new Set(S.macros.map(m => m.slot));
+      let slot = clamp(intVal(item.slot, 0), 0, 99);
+      if (used.has(slot)) {
+        slot = 0; while (used.has(slot) && slot < 100) slot++;
+      }
+      if (slot >= 100) throw new Error('no free macro slot');
+      S.macros.push({
+        slot, name: String(item.name || 'Imported Macro').slice(0, 64),
+        repeat: clamp(intVal(item.repeat, 1), 1, 255),
+        default_delay: clamp(intVal(item.default_delay, 50), 10, 65535),
+        events: item.events,
+      });
+    }
+    if (S.macros.length) S.activeMacro = S.macros.length - 1;
+    renderMacroList(); renderMacroEditor();
+    await persistMacrosLocal();
+    toast('Macro imported');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+function bindToolbarButtons() {
+  const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  on('prof-new', () => profileNew(false));
+  on('prof-copy', () => profileNew(true));
+  on('prof-rename', profileRename);
+  on('prof-delete', profileDelete);
+  on('prof-import', () => $('profile-file').click());
+  on('prof-export', () => {
+    syncProfileSnapshot();
+    downloadJson('ak870-profile-' + S.profiles[S.profile].name.replace(/\W+/g, '_') + '.json',
+      { name: S.profiles[S.profile].name, keymap: clone(S.keymap) });
+  });
+  $('profile-file').onchange = ev => { const f = ev.target.files[0]; if (f) importProfileFile(f); ev.target.value = ''; };
+  on('layer-base', () => { S.layer = 'base'; renderConfigKeys(); });
+  on('layer-fn', () => { S.layer = 'fn'; renderConfigKeys(); });
+  on('fn-momentary', () => setFnMode('momentary'));
+  on('fn-toggle', () => setFnMode('toggle'));
+
+  on('macro-new', () => macroToolbar('new'));
+  on('macro-copy', () => macroToolbar('copy'));
+  on('macro-rename', () => macroToolbar('rename'));
+  on('macro-delete', () => macroToolbar('delete'));
+  on('macro-import', () => $('macro-file').click());
+  on('macro-export', () => macroToolbar('export'));
+  $('macro-file').onchange = ev => { const f = ev.target.files[0]; if (f) importMacroFile(f); ev.target.value = ''; };
+  $('macro-evtype').onchange = macroTypeChanged;
+  on('macro-insert', insertMacroEvent);
+  on('ev-up', () => moveMacroEvent(-1));
+  on('ev-down', () => moveMacroEvent(1));
+  on('ev-del', deleteMacroEvent);
+  on('macro-rec', toggleRecording);
+  on('macro-save', saveMacros);
+  on('macro-bind', bindMacroToKey);
+  $('macro-name').onchange = () => { const m = macroCur(); if (m) { m.name = $('macro-name').value.trim().slice(0, 64) || m.name; renderMacroList(); persistMacrosLocal(); } };
+  $('macro-repeat').onchange = () => { const m = macroCur(); if (m) { m.repeat = clamp(+$('macro-repeat').value || 1, 1, 255); persistMacrosLocal(); } };
+
+  on('light-bright', () => {});
+  $('light-bright').oninput = () => { S.light.brightness = +$('light-bright').value; $('light-bright-v').textContent = S.light.brightness; };
+  $('light-speed').oninput = () => { S.light.speed = +$('light-speed').value; $('light-speed-v').textContent = S.light.speed; };
+  on('light-dir-left', () => { S.light.direction = 0; syncLightControls(); });
+  on('light-dir-right', () => { S.light.direction = 1; syncLightControls(); });
+  $('light-colorful').onchange = () => { S.light.colorful = $('light-colorful').checked ? 1 : 0; updateLightPreview(); };
+  on('light-apply', applyLighting);
+
+  on('ul-new', () => ulToolbar('new'));
+  on('ul-copy', () => ulToolbar('copy'));
+  on('ul-rename', () => ulToolbar('rename'));
+  on('ul-delete', () => ulToolbar('delete'));
+  on('ul-import', () => $('ul-file').click());
+  on('ul-export', () => ulToolbar('export'));
+  $('ul-file').onchange = ev => { const f = ev.target.files[0]; if (f) importUlFile(f); ev.target.value = ''; };
+  $('ul-selall').onchange = ev => toggleGroup('ul', 'all', ev.target.checked);
+  $('ul-selnum').onchange = ev => toggleGroup('ul', 'num', ev.target.checked);
+  $('ul-selwasd').onchange = ev => toggleGroup('ul', 'wasd', ev.target.checked);
+  on('ul-fill', () => {
+    S.ulSelected.forEach(idx => { S.ulColors[idx] = S.ulColor; paintKey(S.kbd.user, idx, S.ulColor); });
+  });
+  on('ul-clear', () => { S.ulColors = {}; paintUlKeyboard(); });
+  on('ul-apply', applyUserLighting);
+
+  on('rt-new', () => rtToolbar('new'));
+  on('rt-copy', () => rtToolbar('copy'));
+  on('rt-rename', () => rtToolbar('rename'));
+  on('rt-delete', () => rtToolbar('delete'));
+  $('rt-selall').onchange = ev => toggleGroup('rt', 'all', ev.target.checked);
+  $('rt-selnum').onchange = ev => toggleGroup('rt', 'num', ev.target.checked);
+  $('rt-selwasd').onchange = ev => toggleGroup('rt', 'wasd', ev.target.checked);
+  on('rt-fill', () => {
+    S.rtSelected.forEach(idx => { S.rtColors[idx] = S.rtColor; paintKey(S.kbd.rt, idx, S.rtColor); });
+  });
+  on('rt-clear', () => { S.rtColors = {}; paintRtKeyboard(); });
+  on('rt-apply', applyRealtime);
+
+  on('mu-new', () => muToolbar('new'));
+  on('mu-copy', () => muToolbar('copy'));
+  on('mu-rename', () => muToolbar('rename'));
+  on('mu-delete', () => muToolbar('delete'));
+  on('mu-import', () => $('mu-file').click());
+  on('mu-export', () => muToolbar('export'));
+  $('mu-file').onchange = ev => { const f = ev.target.files[0]; if (f) importMusicFile(f); ev.target.value = ''; };
+  $('mu-rhythm').onchange = updateMuFromControls;
+  $('mu-bg').onchange = updateMuFromControls;
+  $('mu-amp').oninput = updateMuFromControls;
+  $('mu-bgb').oninput = updateMuFromControls;
+  on('mu-save', saveMusic);
+  on('mu-apply', applyMusicFallback);
+
+  on('st-apply', applySettings);
+  on('st-reset', resetKeyboard);
+  on('st-clock', async () => {
+    try { await apiJson('/api/clock', { slot: 1 }); setMsg('st-msg', 'Clock synced.', 'ok'); }
+    catch (e) { setMsg('st-msg', e.message, 'err'); }
+  });
+
+  on('rm-cancel', () => $('remap-modal').classList.remove('open'));
+  on('rm-ok', commitRemap);
+  $('rm-cat').onchange = updateRemapFields;
+}
+
+function paintUl(idx) {
+  S.ulColors[idx] = S.ulColor;
+  paintKey(S.kbd.user, idx, S.ulColor);
+  S.kbd.user.keys[idx].classList.add('sel');
+}
+function paintRt(idx) {
+  S.rtColors[idx] = S.rtColor;
+  paintKey(S.kbd.rt, idx, S.rtColor);
+  S.kbd.rt.keys[idx].classList.add('sel');
+}
+
+async function init() {
+  if (new URLSearchParams(location.search).has('desktop')) $('quit').style.display = 'none';
+  try {
+    const st = await api('/api/status');
+    S.status = st;
+    S.layout = st.layout;
+    S.realtimeModes = st.realtime_modes || [];
+    S.musicRhythms = st.music_rhythms || [];
+    S.musicBackgrounds = st.music_backgrounds || [];
+    S.shortcuts = st.shortcuts || {};
+    S.mouseButtons = st.mouse_buttons || {};
+    S.mediaUsages = st.media_usages || {};
+    S.consumerUsages = st.consumer_usages || {};
+    S.keyUsages = st.key_usages || {};
+    const state = st.state || {};
+    S.keymap = { base: clone(state.keymap.base), fn: clone(state.keymap.fn) };
+    S.settings = Object.assign({ no_alttab: 0, no_altf4: 0, no_win: 0, fn_switch: 0, sleep: 0, debounce: 1 }, state.settings || {});
+    S.prefs = Object.assign({ language: 'en', auto_start: 0, fn_mode: 'momentary' }, state.prefs || {});
+    S.profiles = clone(state.profiles || [{ name: 'My Exclusive Config 1', keymap: S.keymap }]);
+    S.profile = clamp(state.profile || 0, 0, S.profiles.length - 1);
+    S.macros = clone(state.macros || []);
+    S.activeMacro = clamp(S.activeMacro, 0, Math.max(0, S.macros.length - 1));
+    S.userLights = clone(state.user_lights || [{ name: 'Custom Light 1', colors: {}, brightness: 5 }]);
+    S.realtime = clone(state.realtime || [{ name: 'Real-time Lighting 1', mode: 0, color: 'ff0000', colors: {}, brightness: 5 }]);
+    S.music = clone(state.music || [{ name: 'New Music Effect 1', rhythm: 'Rainbow', amplitude: 50, background: 'Off', background_brightness: 100 }]);
+    S.activeUL = 0; S.activeRT = 0; S.activeMU = 0;
+    S.light = Object.assign({ mode: 11, color: 'ffff00', colorful: 0, brightness: 5, speed: 3, direction: 0 }, state.light || {});
+    S.light.color = String(S.light.color || 'ffff00').replace('#', '');
+
+    $('dot').classList.toggle('on', st.connected);
+    $('devname').textContent = st.connected
+      ? (st.name || 'AK870') + (st.transport === '2.5g' ? '' : (st.transport === '2.4g' ? ' (2.4 GHz)' : ''))
+      : 'not connected — use wired USB';
+
+    // Build keyboards
+    S.kbd.config = buildKeyboard($('kbd-config'), { onClick: idx => openRemap(idx) });
+    S.kbd.light = buildKeyboard($('kbd-light'));
+    S.kbd.user = buildKeyboard($('kbd-user'), {
+      onDown: idx => paintUl(idx),
+      onPaint: idx => paintUl(idx),
+    });
+    S.kbd.rt = buildKeyboard($('kbd-rt'), {
+      onDown: idx => paintRt(idx),
+      onPaint: idx => paintRt(idx),
+    });
+    S.kbd.music = buildKeyboard($('kbd-music'));
+    S.kbd.system = buildKeyboard($('kbd-system'));
+
+    // Config initial render
+    renderProfiles();
+    renderConfigKeys();
+    renderFnMode();
+
+    // Macro event selects
+    const keySel = $('macro-key');
+    uniqueUsages(S.keyUsages).filter(u => u.usage !== 0).forEach(u => {
+      const o = document.createElement('option'); o.value = u.name; o.textContent = u.name; keySel.appendChild(o);
+    });
+    macroTypeChanged();
+    renderMacroList();
+    renderMacroEditor();
+
+    // Lighting
+    renderEffectList();
+    syncLightControls();
+    S.colorPickers.light = makeColorPicker($('cp-light'), '#' + S.light.color, hex => {
+      S.light.color = hex.replace('#', '');
+      $('light-swatch').style.background = hex;
+      updateLightPreview();
+    });
+    updateLightPreview();
+
+    // TFT
+    S.colorPickers.tft = makeColorPicker($('cp-tft'), S.tft.color, hex => { S.tft.color = hex; });
+    initTft();
+
+    // User Lighting
+    S.ulColors = normalizeColorMap(S.userLights[0].colors);
+    S.colorPickers.user = makeColorPicker($('cp-user'), S.ulColor, hex => { S.ulColor = hex; });
+    renderUlList();
+    paintUlKeyboard();
+
+    // Real-time Lighting
+    S.rtColor = '#' + String(S.realtime[0].color || 'ff0000').replace('#', '');
+    S.rtMode = clamp(S.realtime[0].mode || 0, 0, Math.max(0, S.realtimeModes.length - 1));
+    S.rtColors = normalizeColorMap(S.realtime[0].colors);
+    S.colorPickers.rt = makeColorPicker($('cp-rt'), S.rtColor, hex => { S.rtColor = hex; });
+    renderRtList(); renderRtModes(); paintRtKeyboard();
+
+    // Music
+    S.musicRhythms.forEach(r => {
+      const o = document.createElement('option'); o.value = r; o.textContent = r; $('mu-rhythm').appendChild(o);
+    });
+    S.musicBackgrounds.forEach(b => {
+      const o = document.createElement('option'); o.value = b; o.textContent = b; $('mu-bg').appendChild(o);
+    });
+    renderMuList(); syncMuControls();
+
+    // Settings
+    syncSettingsControls();
+
+    bindToolbarButtons();
+    $$('.navbtn').forEach(b => b.onclick = () => nav(b.dataset.page));
+    nav('config');
+    $('quit').onclick = async () => {
+      if (!confirm('Stop the AK870 control panel?')) return;
+      try { await apiJson('/api/quit', {}); } catch (e) {}
+      document.body.innerHTML = '<p style="padding:24px;color:#a5a5ad">Server stopped. You can close this tab.</p>';
+    };
+    refreshBattery();
+    setInterval(refreshBattery, 30000);
+    fillRemapSelects();
+    fillRemapMacros();
+  } catch (e) {
+    console.error(e);
+    $('devname').textContent = 'status error: ' + e.message;
+    toast('Status error: ' + e.message, 'err');
+  }
+}
 init();
 </script>
 </body>
