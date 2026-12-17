@@ -4,7 +4,7 @@ AKM870 MAX keyboard and LCD: lighting, per-key RGB, remaps, system settings
 and the 160x96 LCD.}
 
 Name:           ajazz-ak870-keyboard-driver
-Version:        1.0.4
+Version:        1.0.5
 Release:        1%{?dist}
 Summary:        AJAZZ AK870 RGB Keyboard Driver
 License:        MIT
@@ -59,6 +59,9 @@ install -m644 udev/99-ajazz-ak870.rules %{buildroot}%{_prefix}/lib/udev/rules.d/
 %{_prefix}/lib/udev/rules.d/99-ajazz-ak870.rules
 
 %changelog
+* Thu Dec 17 2026 Imamyr <imamyabunaiya13@gmail.com> - 1.0.5-1
+- Revert UI overhaul to previous stable interface
+
 * Thu Dec 17 2026 Imamyr <imamyabunaiya13@gmail.com> - 1.0.4-1
 - Vendor-style eight-page native and web UI overhaul
 
