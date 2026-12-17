@@ -12,6 +12,23 @@ verified against the real keyboard.
 
 ## Install
 
+### Fedora (COPR / RPM)
+
+Enable the COPR repository (replace `<fas-user>` with the COPR namespace)
+and install:
+
+```bash
+sudo dnf copr enable <fas-user>/ajazz-ak870-keyboard-driver
+sudo dnf install ajazz-ak870-keyboard-driver
+```
+
+Or build the RPM locally (needs `rpm-build` and `curl`):
+
+```bash
+packaging/build-rpm.sh
+sudo dnf install dist/rpmbuild/RPMS/noarch/ajazz-ak870-keyboard-driver-*.rpm
+```
+
 ### Debian / Ubuntu (.deb)
 
 Grab `ajazz-ak870-keyboard-driver_*_all.deb` from the [releases
@@ -191,6 +208,13 @@ git push
 
 After the push, users install with `yay -S ajazz-ak870-keyboard-driver`. For
 later AUR releases, bump `pkgver`, regenerate `.SRCINFO`, commit and push again.
+
+Publish the Fedora COPR package: create a project named
+`ajazz-ak870-keyboard-driver` on <https://copr.fedorainfracloud.org>, then add
+an SCM build with repository `https://github.com/xcvbn13/ak870-linux`, branch
+`master`, and spec `packaging/ajazz-ak870-keyboard-driver.spec`. COPR rebuilds
+from the latest commit; for a new release bump `pkgver` in the spec and the
+`%changelog` entry, commit and push.
 
 ## Caveats
 
