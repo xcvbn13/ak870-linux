@@ -13,6 +13,6 @@ pkgbase = ajazz-ak870-keyboard-driver
 	optdepends = python-pillow: LCD image and GIF upload
 	optdepends = chromium: browser-window fallback (ak870 desktop)
 	source = ajazz-ak870-keyboard-driver-1.0.5.tar.gz::https://github.com/xcvbn13/ak870-linux/archive/refs/tags/v1.0.5.tar.gz
-	sha256sums = f8c792eb9e1c358722ebfbe8f5f7a67ad4b85535a9acf636e250488f99a2cf6d
+	sha256sums = 38eacece8927c69b4bab23e8842911e06c1625251488bed596aa6eb79ce7553a
 
 pkgname = ajazz-ak870-keyboard-driver
