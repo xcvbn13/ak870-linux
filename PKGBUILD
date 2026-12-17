@@ -5,7 +5,7 @@
 # and regenerate .SRCINFO.
 
 pkgname=ajazz-ak870-keyboard-driver
-pkgver=1.0.3
+pkgver=1.0.4
 pkgrel=1
 pkgdesc="AJAZZ AK870 RGB Keyboard Driver — control panel for the AK870 / AKM870 MAX keyboard and LCD"
 arch=('any')
