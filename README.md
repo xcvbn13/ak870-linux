@@ -14,11 +14,11 @@ verified against the real keyboard.
 
 ### Fedora (COPR / RPM)
 
-Enable the COPR repository (replace `<fas-user>` with the COPR namespace)
+Enable the COPR repository:
 and install:
 
 ```bash
-sudo dnf copr enable <fas-user>/ajazz-ak870-keyboard-driver
+sudo dnf copr enable fakeplastictrees/ajazz-ak870-keyboard-driver
 sudo dnf install ajazz-ak870-keyboard-driver
 ```
 

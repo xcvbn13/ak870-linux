@@ -11,6 +11,7 @@ License:        MIT
 URL:            https://github.com/xcvbn13/ak870-linux
 Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 BuildArch:      noarch
+BuildRequires:  python3
 
 Requires:       python3
 Requires:       python3-gobject
