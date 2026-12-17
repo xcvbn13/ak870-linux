@@ -28,14 +28,11 @@ except Pillow for image/GIF uploads.
 from __future__ import annotations
 
 import argparse
-import base64
-import copy
 import datetime as _dt
 import errno
 import fcntl
 import glob
 import http.server
-import io
 import json
 import os
 import re
@@ -159,38 +156,6 @@ MOUSE_BUTTONS = {
     "forward": 0x10, "double": 0x03,
 }
 
-# Vendor "Real-time Lighting" modes mapped onto the closest standard lighting
-# effect so the UI can drive the keyboard with existing 0x13 light blocks.
-REALTIME_MODES = [
-    ("Static On", 1, "static"),
-    ("Starlight", 4, "effect"),
-    ("Fluttering", 15, "effect"),
-    ("Dynamic Breathing", 7, "effect"),
-    ("Colorful Fountain", 14, "effect"),
-    ("Rainbow Wave", 10, "effect"),
-    ("Following Currents", 16, "effect"),
-    ("Peak Revolving", 12, "effect"),
-    ("Turn Off Lighting", 0, "off"),
-]
-
-MUSIC_RHYTHMS = [
-    "Rainbow", "Green/Yellow/Red", "Reverse Rainbow", "Gradient", "Spectrum Cycle",
-    "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Off", "Blue", "Purple",
-    "Ambilight",
-]
-MUSIC_BACKGROUNDS = ["Off"] + [name for name, _mode, _kind in REALTIME_MODES[:-1]]
-
-MUSIC_RHYTHM_FALLBACK = {
-    "Rainbow": (6, "ffffff", 1), "Green/Yellow/Red": (8, "ffffff", 1),
-    "Reverse Rainbow": (6, "ffffff", 1), "Gradient": (10, "ffffff", 1),
-    "Spectrum Cycle": (8, "ffffff", 1), "White": (1, "ffffff", 0),
-    "Red": (1, "ff0000", 0), "Orange": (1, "ff8000", 0),
-    "Yellow": (1, "ffff00", 0), "Green": (1, "00ff00", 0),
-    "Cyan": (1, "00ffff", 0), "Off": (0, "000000", 0),
-    "Blue": (1, "0000ff", 0), "Purple": (1, "8000ff", 0),
-    "Ambilight": (7, "ffffff", 1),
-}
-
 
 # --------------------------------------------------------------------------- #
 # small helpers
@@ -217,27 +182,6 @@ def parse_hex_color(value: str):
 
 def rgb_hex(rgb):
     return "%02x%02x%02x" % tuple(clamp(int(c), 0, 255) for c in rgb)
-
-def parse_colors_map(colors):
-    """Normalise {index: [r,g,b] | 'rrggbb'} to JSON-friendly {str(index): [r,g,b]}."""
-    out = {}
-    if not isinstance(colors, dict):
-        return out
-    for k, v in colors.items():
-        try:
-            idx = int(k)
-        except (TypeError, ValueError):
-            continue
-        if not 0 <= idx <= 143:
-            continue
-        try:
-            rgb = parse_hex_color(v) if isinstance(v, str) else tuple(int(x) for x in v)
-        except (TypeError, ValueError):
-            continue
-        if len(rgb) != 3:
-            continue
-        out[str(idx)] = [clamp(int(c), 0, 255) for c in rgb]
-    return out
 
 
 def report_sizes(desc: bytes):
@@ -434,24 +378,10 @@ def load_layout(path: Path = LAYOUT_PATH):
 def empty_layer():
     return [[0, 0, 0, 0] for _ in range(144)]
 
-def valid_layer(table):
-    return (isinstance(table, list) and len(table) == 144 and
-            all(isinstance(e, list) and len(e) == 4 for e in table))
-
-def clean_layer(table):
-    if not valid_layer(table):
-        return empty_layer()
-    return [[int(x) & 0xFF for x in e] for e in table]
-
-def clean_keymap(km):
-    if not isinstance(km, dict):
-        return {"base": empty_layer(), "fn": empty_layer()}
-    return {"base": clean_layer(km.get("base")), "fn": clean_layer(km.get("fn"))}
 
 def default_state():
-    keymap = {"base": empty_layer(), "fn": empty_layer()}
     return {
-        "keymap": keymap,
+        "keymap": {"base": empty_layer(), "fn": empty_layer()},
         "settings": {
             "no_alttab": 0, "no_altf4": 0, "no_win": 0,
             "fn_switch": 0, "sleep": 0, "debounce": 1,
@@ -459,56 +389,8 @@ def default_state():
         "light": {"mode": 11, "color": "ffff00", "colorful": 0,
                   "brightness": 5, "speed": 3, "direction": 0},
         "screen": {"slot": 1, "fit": "contain", "delay": 100},
-        "prefs": {"language": "en", "auto_start": 0, "fn_mode": "momentary"},
-        "profiles": [{"name": "My Exclusive Config 1", "keymap": copy.deepcopy(keymap)}],
-        "profile": 0,
-        "macros": [],
-        "user_lights": [{"name": "Custom Light 1", "colors": {}, "brightness": 5}],
-        "realtime": [{"name": "Real-time Lighting 1", "mode": 0, "color": "ff0000",
-                      "colors": {}, "brightness": 5}],
-        "music": [{"name": "New Music Effect 1", "rhythm": "Rainbow",
-                   "amplitude": 50, "background": "Off", "background_brightness": 100}],
     }
 
-def normalize_state(st, data):
-    st = copy.deepcopy(st)
-    if not isinstance(data, dict):
-        return st
-    for k in ("settings", "light", "screen", "prefs"):
-        if isinstance(data.get(k), dict):
-            st[k].update(data[k])
-    st["keymap"] = clean_keymap(data.get("keymap"))
-    if isinstance(data.get("profiles"), list) and data["profiles"]:
-        profiles = []
-        for i, prof in enumerate(data["profiles"][:64]):
-            if not isinstance(prof, dict):
-                continue
-            profiles.append({
-                "name": str(prof.get("name") or "My Exclusive Config %d" % (i + 1))[:64],
-                "keymap": clean_keymap(prof.get("keymap")),
-            })
-        if profiles:
-            st["profiles"] = profiles
-    else:
-        st["profiles"] = [{"name": "My Exclusive Config 1",
-                           "keymap": copy.deepcopy(st["keymap"])}]
-    try:
-        st["profile"] = clamp(int(data.get("profile", 0)), 0, len(st["profiles"]) - 1)
-    except (TypeError, ValueError):
-        st["profile"] = 0
-    for k in ("macros", "user_lights", "realtime", "music"):
-        if isinstance(data.get(k), list):
-            st[k] = data[k][:100]
-    if not isinstance(st.get("user_lights"), list) or not st["user_lights"]:
-        st["user_lights"] = [{"name": "Custom Light 1", "colors": {}, "brightness": 5}]
-    if not isinstance(st.get("realtime"), list) or not st["realtime"]:
-        st["realtime"] = [{"name": "Real-time Lighting 1", "mode": 0, "color": "ff0000",
-                           "colors": {}, "brightness": 5}]
-    if not isinstance(st.get("music"), list) or not st["music"]:
-        st["music"] = [{"name": "New Music Effect 1", "rhythm": "Rainbow",
-                        "amplitude": 50, "background": "Off", "background_brightness": 100}]
-    st["profiles"][st["profile"]]["keymap"] = copy.deepcopy(st["keymap"])
-    return st
 
 def load_state():
     st = default_state()
@@ -516,17 +398,25 @@ def load_state():
         data = json.loads(STATE_PATH.read_text())
     except (OSError, ValueError):
         return st
-    return normalize_state(st, data)
+    for k in ("keymap", "settings", "light", "screen"):
+        if isinstance(data.get(k), dict):
+            st[k].update(data[k])
+    for layer in ("base", "fn"):
+        table = st["keymap"].get(layer)
+        if not (isinstance(table, list) and len(table) == 144 and
+                all(isinstance(e, list) and len(e) == 4 for e in table)):
+            st["keymap"][layer] = empty_layer()
+        else:
+            st["keymap"][layer] = [[int(x) & 0xFF for x in e] for e in table]
+    return st
+
 
 def save_state(st):
-    profiles = st.get("profiles")
-    idx = st.get("profile", 0)
-    if isinstance(profiles, list) and profiles and isinstance(idx, int) and 0 <= idx < len(profiles):
-        profiles[idx]["keymap"] = copy.deepcopy(st.get("keymap"))
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     tmp = STATE_PATH.with_suffix(".tmp")
     tmp.write_text(json.dumps(st, indent=1))
     tmp.replace(STATE_PATH)
+
 
 # --------------------------------------------------------------------------- #
 # action encode / decode
@@ -576,13 +466,6 @@ def action_shortcut(name):
 
 def action_macro(slot, mode=1, repeat=1):
     return [0x06, int(slot) & 0xFF, int(mode) & 0xFF, int(repeat) & 0xFF]
-
-def action_multikey(usages):
-    """Multi-key macro-style chord (vendor 0x07 a b c)."""
-    vals = [int(u) & 0xFF for u in usages][:3]
-    while len(vals) < 3:
-        vals.append(0)
-    return [0x07] + vals
 
 
 def action_vendor(value):
@@ -655,20 +538,6 @@ def encode_action_text(text):
         body = t[6:]
         bits = [int(x, 0) for x in body.split(",")]
         return action_macro(*bits)
-    if low.startswith("multi:"):
-        parts = [p.strip() for p in t[6:].split(",") if p.strip()]
-        if not 1 <= len(parts) <= 3:
-            raise ValueError("multi: expects 1-3 comma-separated keys")
-        usages = []
-        for p in parts:
-            if re.fullmatch(r"0x[0-9a-fA-F]+|\d+", p):
-                usages.append(int(p, 0))
-            else:
-                u = KEY_USAGES.get(p.lower())
-                if u is None:
-                    raise ValueError("unknown multi key %r" % p)
-                usages.append(u)
-        return action_multikey(usages)
     # bare key name
     u = KEY_USAGES.get(low)
     if u is not None:
@@ -687,10 +556,6 @@ def decode_action(entry):
     if e[0] == 0x06:
         return {"type": "macro", "slot": e[1], "mode": e[2], "repeat": e[3],
                 "text": "Macro %d (mode %d, repeat %d)" % (e[1], e[2], e[3])}
-    if e[0] == 0x07:
-        names = [USAGE_NAMES.get(x, "0x%02x" % x) for x in e[1:4] if x]
-        return {"type": "multi", "keys": e[1:4],
-                "text": "Multi: " + "+".join(names)}
     if e[0] == 0x01 and e[1] == 0x01:
         rev = {v: k for k, v in MOUSE_BUTTONS.items()}
         return {"type": "mouse", "button": rev.get(e[2], e[2]),
@@ -846,93 +711,6 @@ def screen_buffer(paths, width, height, head_len=256, fit="contain", default_del
     chunks = (len(buf) + 4095) // 4096
     buf += b"\xFF" * (chunks * 4096 - len(buf))
     return bytes(buf), chunks, len(frames), delays
-
-def screen_frames_from_file(path, width, height, fit="contain", default_delay=100,
-                            max_frames=255):
-    """Decode image/GIF into (list of RGB565 bytes, list of delays ms)."""
-    from PIL import Image, ImageSequence
-    frames, delays = [], []
-    im = Image.open(path)
-    for frame in ImageSequence.Iterator(im):
-        rgb = frame.convert("RGB")
-        frames.append(rgb565_bytes(fit_image(rgb, width, height, fit)))
-        d = frame.info.get("duration", im.info.get("duration", default_delay))
-        delays.append(int(d or default_delay))
-        if len(frames) >= max_frames:
-            break
-    if not frames:
-        raise ValueError("no frames in input")
-    return frames, delays
-
-def screen_buffer_from_frames(frames, delays, width, height, head_len=256, max_frames=255):
-    """Build an LCD payload from raw little-endian RGB565 frames."""
-    if not frames:
-        raise ValueError("no frames")
-    frames = list(frames)[:max_frames]
-    delays = list(delays or [])
-    expected = width * height * 2
-    for i, fr in enumerate(frames):
-        if not isinstance(fr, (bytes, bytearray)) or len(fr) != expected:
-            raise ValueError("frame %d must be %d bytes of RGB565" % (i, expected))
-        if i >= len(delays):
-            delays.append(100)
-    header = bytearray([0xFF] * head_len)
-    header[0] = len(frames) & 0xFF
-    for i, d in enumerate(delays[:head_len - 1]):
-        header[1 + i] = clamp(max(1, int(d) // 2), 1, 255)
-    buf = bytearray(header)
-    for fr in frames:
-        buf += fr
-    chunks = (len(buf) + 4095) // 4096
-    buf += b"\xFF" * (chunks * 4096 - len(buf))
-    return bytes(buf), chunks, len(frames), delays
-
-def rgb565_bytes_to_image(data, width, height):
-    from PIL import Image
-    out = bytearray(width * height * 3)
-    j = 0
-    for i in range(0, len(data), 2):
-        v = data[i] | (data[i + 1] << 8)
-        r = (v >> 11) & 0x1F
-        g = (v >> 5) & 0x3F
-        b = v & 0x1F
-        out[j] = (r << 3) | (r >> 2)
-        out[j + 1] = (g << 2) | (g >> 4)
-        out[j + 2] = (b << 3) | (b >> 2)
-        j += 3
-    return Image.frombytes("RGB", (width, height), bytes(out))
-
-def screen_frames_to_gif(frames, delays, width, height):
-    """Encode raw RGB565 frames to an animated GIF (needs Pillow)."""
-    if not frames:
-        raise ValueError("no frames")
-    from PIL import Image
-    images = [rgb565_bytes_to_image(bytes(fr), width, height) for fr in frames]
-    ms = [max(20, int(d or 100)) for d in delays]
-    if len(images) > len(ms):
-        ms += [100] * (len(images) - len(ms))
-    bio = io.BytesIO()
-    images[0].save(bio, format="GIF", save_all=True, append_images=images[1:],
-                   duration=ms[:len(images)], loop=0, optimize=False)
-    return bio.getvalue()
-
-def write_autostart(enabled):
-    """Create/remove the user autostart entry for the desktop app."""
-    autostart = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "autostart"
-    path = autostart / "ajazz-ak870-keyboard-driver.desktop"
-    if not enabled:
-        try:
-            path.unlink()
-        except OSError:
-            pass
-        return
-    exe = shutil.which("ak870")
-    exec_line = ("%s desktop" % exe) if exe else ("%s %s desktop" % (sys.executable, APP_DIR / "ak870.py"))
-    autostart.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        "[Desktop Entry]\nType=Application\nName=AJAZZ AK870 RGB Keyboard Driver\n"
-        "Comment=Open AK870 control panel at login\nExec=%s\nIcon=ajazz-ak870-keyboard-driver\n"
-        "Terminal=false\nX-GNOME-Autostart-enabled=true\n" % exec_line)
 
 
 # --------------------------------------------------------------------------- #
@@ -1373,15 +1151,6 @@ class Controller:
             "pid": info["pid"] if info else None,
             "layout": self.layout,
             "effects": [{"value": n, "name": name} for n, name in EFFECTS],
-            "realtime_modes": [{"name": name, "effect": eff, "kind": kind}
-                               for name, eff, kind in REALTIME_MODES],
-            "music_rhythms": MUSIC_RHYTHMS,
-            "music_backgrounds": MUSIC_BACKGROUNDS,
-            "key_usages": KEY_USAGES,
-            "media_usages": MEDIA_USAGES,
-            "consumer_usages": CONSUMER_USAGES,
-            "shortcuts": SHORTCUTS,
-            "mouse_buttons": MOUSE_BUTTONS,
             "state": self.state,
         }
 
@@ -1667,7 +1436,7 @@ def open_app_window(url):
         "--app=" + url + "?desktop=1",
         "--user-data-dir=" + str(profile),
         "--class=Ak870Linux",
-        "--window-size=1280,820",
+        "--window-size=1180,820",
         "--no-first-run",
         "--no-default-browser-check",
         "--disable-background-mode",
@@ -1866,12 +1635,12 @@ def make_handler(controller):
                         sleep=clamp(int(body.get("sleep", 0)), 0, 3),
                         debounce=clamp(int(body.get("debounce", 1)), 1, 5),
                     )
-                    controller.state["settings"] = kw
-                    controller.save()
                     with controller.device() as d:
                         ok = d.set_settings(**kw)
                     if not ok:
                         raise ApiError("settings command failed", 502)
+                    controller.state["settings"] = kw
+                    controller.save()
                     self._send(200, {"ok": True})
                 elif path == "/api/clock":
                     body = self._json_body()
@@ -1920,186 +1689,7 @@ def make_handler(controller):
                         ok = d.upload_macro(image, packets)
                     if not ok:
                         raise ApiError("macro upload failed", 502)
-                    if isinstance(body.get("macros"), list):
-                        controller.state["macros"] = body["macros"][:100]
-                    controller.save()
                     self._send(200, {"ok": True, "packets": packets})
-                elif path == "/api/state":
-                    body = self._json_body()
-                    had_profiles = isinstance(body.get("profiles"), list)
-                    if had_profiles:
-                        profiles = []
-                        for i, prof in enumerate(body["profiles"][:64]):
-                            if not isinstance(prof, dict):
-                                continue
-                            profiles.append({
-                                "name": str(prof.get("name") or "My Exclusive Config %d" % (i + 1))[:64],
-                                "keymap": clean_keymap(prof.get("keymap")),
-                            })
-                        if not profiles:
-                            raise ApiError("profiles must not be empty")
-                        controller.state["profiles"] = profiles
-                        idx = clamp(int(controller.state.get("profile", 0)), 0, len(profiles) - 1)
-                        controller.state["profile"] = idx
-                        controller.state["keymap"] = copy.deepcopy(profiles[idx]["keymap"])
-                    if "profile" in body:
-                        try:
-                            idx = clamp(int(body["profile"]), 0,
-                                         len(controller.state["profiles"]) - 1)
-                        except (TypeError, ValueError):
-                            raise ApiError("invalid profile index")
-                        old = controller.state.get("profile", 0)
-                        if not had_profiles and 0 <= old < len(controller.state["profiles"]):
-                            controller.state["profiles"][old]["keymap"] = \
-                                copy.deepcopy(controller.state["keymap"])
-                        controller.state["profile"] = idx
-                        controller.state["keymap"] = copy.deepcopy(
-                            controller.state["profiles"][idx]["keymap"])
-                    if isinstance(body.get("macros"), list):
-                        if len(body["macros"]) > 100:
-                            raise ApiError("at most 100 macros")
-                        controller.state["macros"] = body["macros"]
-                    if isinstance(body.get("user_lights"), list):
-                        lights = []
-                        for i, item in enumerate(body["user_lights"][:64]):
-                            if not isinstance(item, dict):
-                                continue
-                            lights.append({
-                                "name": str(item.get("name") or "Custom Light %d" % (i + 1))[:64],
-                                "colors": parse_colors_map(item.get("colors")),
-                                "brightness": clamp(int(item.get("brightness", 5)), 0, 5),
-                            })
-                        if not lights:
-                            raise ApiError("user_lights must not be empty")
-                        controller.state["user_lights"] = lights
-                    if isinstance(body.get("realtime"), list):
-                        presets = []
-                        for i, item in enumerate(body["realtime"][:64]):
-                            if not isinstance(item, dict):
-                                continue
-                            presets.append({
-                                "name": str(item.get("name") or "Real-time Lighting %d" % (i + 1))[:64],
-                                "mode": clamp(int(item.get("mode", 0)), 0, len(REALTIME_MODES) - 1),
-                                "color": rgb_hex(parse_hex_color(item.get("color", "ff0000"))),
-                                "colors": parse_colors_map(item.get("colors")),
-                                "brightness": clamp(int(item.get("brightness", 5)), 0, 5),
-                            })
-                        if not presets:
-                            raise ApiError("realtime must not be empty")
-                        controller.state["realtime"] = presets
-                    if isinstance(body.get("music"), list):
-                        presets = []
-                        for i, item in enumerate(body["music"][:64]):
-                            if not isinstance(item, dict):
-                                continue
-                            presets.append({
-                                "name": str(item.get("name") or "New Music Effect %d" % (i + 1))[:64],
-                                "rhythm": str(item.get("rhythm", "Rainbow")),
-                                "amplitude": clamp(int(item.get("amplitude", 50)), 0, 100),
-                                "background": str(item.get("background", "Off")),
-                                "background_brightness": clamp(
-                                    int(item.get("background_brightness", 100)), 0, 100),
-                            })
-                        if not presets:
-                            raise ApiError("music must not be empty")
-                        controller.state["music"] = presets
-                    if isinstance(body.get("prefs"), dict):
-                        prefs = controller.state.setdefault("prefs", {})
-                        if "language" in body["prefs"]:
-                            prefs["language"] = str(body["prefs"]["language"])[:16]
-                        if "fn_mode" in body["prefs"]:
-                            prefs["fn_mode"] = "toggle" if body["prefs"]["fn_mode"] == "toggle" else "momentary"
-                        if "auto_start" in body["prefs"]:
-                            enabled = int(bool(body["prefs"]["auto_start"]))
-                            prefs["auto_start"] = enabled
-                            write_autostart(enabled)
-                    controller.save()
-                    self._send(200, {"ok": True, "state": controller.state})
-                elif path == "/api/profiles/activate":
-                    body = self._json_body()
-                    profiles = controller.state["profiles"]
-                    idx = clamp(int(body.get("index", 0)), 0, len(profiles) - 1)
-                    target = clean_keymap(profiles[idx].get("keymap"))
-                    with controller.device() as d:
-                        for layer in ("base", "fn"):
-                            live = {i: e for i, e in enumerate(target[layer])
-                                    if e != [0, 0, 0, 0]}
-                            if not d.set_keymap(layer, live):
-                                raise ApiError("profile keymap upload failed", 502)
-                    controller.state["profiles"][controller.state.get("profile", 0)]["keymap"] = \
-                        copy.deepcopy(controller.state["keymap"])
-                    controller.state["profile"] = idx
-                    controller.state["keymap"] = copy.deepcopy(target)
-                    controller.save()
-                    self._send(200, {"ok": True, "state": controller.state})
-                elif path == "/api/screen/decode":
-                    fit = q.get("fit", ["contain"])[0]
-                    n = int(self.headers.get("Content-Length", "0") or 0)
-                    if n <= 0:
-                        raise ApiError("empty body")
-                    if n > 20 * 1024 * 1024:
-                        raise ApiError("image too large", 413)
-                    data = self.rfile.read(n)
-                    import tempfile
-                    with tempfile.NamedTemporaryFile(delete=False) as tf:
-                        tf.write(data)
-                        tmp = tf.name
-                    try:
-                        scr = controller.layout["screen"]
-                        frames, delays = screen_frames_from_file(
-                            tmp, scr["width"], scr["height"], fit=fit,
-                            max_frames=scr["maxframes"])
-                    except ImportError:
-                        raise ApiError("Pillow is required to import images/GIFs", 500)
-                    finally:
-                        try:
-                            os.unlink(tmp)
-                        except OSError:
-                            pass
-                    self._send(200, {
-                        "ok": True,
-                        "width": scr["width"], "height": scr["height"],
-                        "frames": [base64.b64encode(fr).decode() for fr in frames],
-                        "delays": delays,
-                    })
-                elif path == "/api/screen/upload":
-                    body = self._json_body()
-                    slot = int(body.get("slot", 1))
-                    scr = controller.layout["screen"]
-                    try:
-                        raw_frames = [base64.b64decode(fr, validate=True)
-                                      for fr in (body.get("frames") or [])]
-                    except Exception:
-                        raise ApiError("invalid frame data")
-                    delays = [int(x) for x in (body.get("delays") or [])]
-                    buf, chunks, count, _delays = screen_buffer_from_frames(
-                        raw_frames, delays, scr["width"], scr["height"],
-                        scr["head"], scr["maxframes"])
-                    with controller.device() as d:
-                        ok = d.upload_screen(buf, chunks, slot=slot)
-                    if not ok:
-                        raise ApiError("screen upload failed", 502)
-                    controller.state["screen"] = {
-                        "slot": slot, "fit": "custom",
-                        "delay": delays[0] if delays else 100,
-                    }
-                    controller.save()
-                    self._send(200, {"ok": True, "frames": count, "chunks": chunks})
-                elif path == "/api/screen/gif":
-                    body = self._json_body()
-                    scr = controller.layout["screen"]
-                    try:
-                        raw_frames = [base64.b64decode(fr, validate=True)
-                                      for fr in (body.get("frames") or [])]
-                    except Exception:
-                        raise ApiError("invalid frame data")
-                    delays = [int(x) for x in (body.get("delays") or [])]
-                    try:
-                        gif = screen_frames_to_gif(raw_frames, delays,
-                                                   scr["width"], scr["height"])
-                    except ImportError:
-                        raise ApiError("Pillow is required to export GIFs", 500)
-                    self._send(200, gif, "image/gif")
                 elif path == "/api/reset-keys":
                     with controller.device() as d:
                         ok = d.set_keymap("base", {}) and d.set_keymap("fn", {})

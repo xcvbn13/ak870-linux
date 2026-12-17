@@ -113,13 +113,9 @@ ak870 native
 python3 ak870_native.py
 ```
 
-It mirrors the vendor app with eight sidebar pages: My Exclusive Config
-(profiles, Top/Fn layers, Momentary/Toggle Fn, remap dialog), Macro Manager
-(editor, recording within the window, import/export, upload, bind), Lighting
-Mode, TFT Screen (160x96 editor, frames, GIF/project import/export, upload,
-Time Sync), User Lighting (paint/group select/upload/import/export),
-Real-time Lighting, Music Rhythm and System Settings. Keyboard work runs in a
-worker thread so the window stays responsive, and errors appear as toasts.
+It has tabs for lighting, per-key painting, keymap remapping, settings/clock
+and the LCD. Keyboard work runs in a worker thread so the window stays
+responsive, and errors appear as toasts.
 
 ### Browser fallback
 
@@ -135,12 +131,9 @@ no CDN):
 python3 ak870.py gui --open
 ```
 
-The web UI has the same eight pages and features: profile management and
-remapping (key/combo, mouse, wheel, media, consumer, shortcut, macro, text,
-multi-key, vendor, raw), Macro Manager, Lighting Mode, TFT editor, User
-Lighting, Real-time Lighting, Music Rhythm and System Settings. Click a key in
-My Exclusive Config to remap it. Use the `Quit` button in the header in browser
-mode.
+The UI exposes lighting, per-key painting, key remapping, settings, clock
+sync, LCD upload and keymap reset. Double-click or right-click a key to remap
+it. Use the `Quit` button in the header in browser mode.
 
 ## Protocol summary
 
@@ -230,24 +223,13 @@ from the latest commit; for a new release bump `pkgver` in the spec and the
   format. `detect` reports it, but full control currently needs USB wired
   mode. `--help` and the GUI say so.
 - **Firmware flashing is deliberately omitted.** The vendor uses a separate
-  updater; a wrong image bricks the keyboard. Factory Reset is disabled in the
-  UI; "Reset Keyboard" only clears remapped keys.
-- **Real-time Lighting modes** are mapped to the closest standard firmware
-  effects (`Static On` uses per-key colours when keys are painted). The vendor
-  app's separate opcodes for these modes are not confirmed, so no blind writes
-  are sent.
-- **Music Rhythm audio sync is not available on Linux** because it needs
-  Windows audio capture. Presets are stored locally and "Apply Fallback"
-  maps the rhythm to a standard lighting effect with no audio sync.
-- **Macro recording** captures keyboard input while the app window has focus;
-  global OS mouse capture is not implemented, so mouse events are inserted in
-  the editor. Macros use the documented 0xE00-byte image layout; verify timing
-  before relying on one.
-- **Open Program / Website** actions are not supported by the keyboard
-  firmware and are omitted from the remap palette.
+  updater; a wrong image bricks the keyboard.
+- **Music visualiser is not implemented** (Windows audio capture).
 - Per-key colours are quantised by the firmware (e.g. `ff0000` reads back as
   `fc0000`); that is the keyboard, not the tool.
 - The clock command also selects LCD slot 1 on this firmware.
+- Macros use the documented 0xE00-byte image layout; the Windows recorder's
+  exact event timing is not replicated. Verify a macro before relying on it.
 
 ## Files
 
